@@ -2,18 +2,19 @@
 
 PEL 是一个 Windows 上的 Minecraft Java 版启动器。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-**当前版本：1.2.1 Beta** · **适用系统：Windows 10 / 11（x64）**
+**当前版本：1.2.2 Beta** · **适用系统：Windows 10 / 11（x64）**
 
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
 PEL 不开源。GitHub 页面用于提供下载和版本公告，不提供启动器源码。
 
-## 1.2.1 Beta 更新
+## 1.2.2 Beta 更新
 
-- 优化正版账号的保存机制。
-- 修复部分情况下的下载问题。
-- 修复部分情况下游戏启动失败的问题。
-- 注：下一个版本我重点观察下载QWQ
+- 憔悴！大幅优化了下载速率...尽力了...
+- 修复了部分整合包无法完成安装的问题。
+- 优化了部分界面和交互。
+- 修复了大量已知问题。
+- 本次更新由EMOCHAN完成，爱你们
 
 ## 第一次用 PEL
 
