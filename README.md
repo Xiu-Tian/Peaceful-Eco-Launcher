@@ -59,8 +59,14 @@ PEL 暂不开源。GitHub 页面用于提供下载和版本公告，不提供启
 
 如果已经生成日志，可在默认日志目录 `%LOCALAPPDATA%\PEL\Logs` 查找 `bootstrap.log`、`startup-latest.txt` 和 `launcher-errors.log`。如果在日志目录创建前就退出，发弹窗截图即可。
 
-## 作者与鸣谢
+## 制作启动器的初衷
 
-**EMOCHAN · F1xSky**
+## 作者与声明
 
-感谢 Modrinth、CurseForge、PCL-CE、EasyTier，以及制作模组和整合包的作者们。中文资源搜索参考了 PCL-CE，相关来源和 Apache License 2.0 文本随发行包附带。
+**作者 EMOCHAN · F1xSky**
+
+**声明**
+*一切违规相关声明内容将追究相应的责任*
+- 禁止在非授权情况下私自买卖该启动器
+- 禁止在转发后未声明原作者、出处
+- 禁止反编译公开源码
