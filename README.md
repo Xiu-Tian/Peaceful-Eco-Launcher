@@ -6,7 +6,7 @@ PEL 是一个 Windows 上的 Minecraft Java 版启动器。装游戏、找模组
 
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
-PEL 不开源。GitHub 页面用于提供下载和版本公告，不提供启动器源码。
+PEL 暂不开源。GitHub 页面用于提供下载和版本公告，不提供启动器源码。
 
 ## 1.2.2 Beta 更新
 
@@ -18,7 +18,10 @@ PEL 不开源。GitHub 页面用于提供下载和版本公告，不提供启动
 
 ## 第一次用 PEL
 
-下载 `PeacefulEcoLauncher.exe`，先把它放到打算长期使用的文件夹里，再双击打开。按提示选账号和游戏目录，就可以去「下载」页安装游戏了。若系统缺少 .NET Framework 4.8 或 WebView2，启动器会给出提示。
+前往Releases下载最新的 `PeacefulEcoLauncher.exe`，把它放到打算长期使用的文件夹里，再双击打开。先登录账号和游戏目录，就可以去「下载」页安装游戏了。若系统缺少 .NET Framework 4.8 或 WebView2，启动器会给出提示。
+
+**提醒：** 如果您使用的Edge浏览器下载，可能会安全提醒您「通常不会下载...请在打开前确保信任...」的提示。
+解决办法如下：[ 光标移动到下载的列表上 ] - [ 点击列表右侧的三个点 ] - [ 选择「保留」 ] - [ 点击删除右侧的倒三角 ] - [ 选择「仍然保留」 ]
 
 **便携模式：** 在 EXE 同目录创建一个名为 `PEL.portable` 的空文件，再重启 PEL。旧版便携设置仍兼容，不需要手动改名或移动已有实例。
 
