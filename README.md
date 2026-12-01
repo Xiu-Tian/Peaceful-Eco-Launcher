@@ -46,9 +46,10 @@ PEL 暂不开源。GitHub 页面用于提供下载和版本公告，不提供启
 遇到问题，可以点启动器右上角的「反馈」。说一下在哪个页面、点了什么、出现了什么提示，有截图或日志可以一并附上，发送前记得遮掉个人信息。
 <div align="center">
   
-****注意事项****
+**注意事项**
 
 **不要只发：「打不开」「为什么XXX」「怎么XXX」**
+<img width="628" height="355" alt="4c5658326ab8483b9880f1b0f3db75f8" src="https://github.com/user-attachments/assets/fdf5aee8-ebbc-4235-b6e9-e5869a2e1b3e" />
 
 </div>
 
