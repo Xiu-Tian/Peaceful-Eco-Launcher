@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.2.4-Beta",
-      "name": "PeacefulEcoLauncher 1.2.4 Beta",
-      "body": "- 巨幅优化下载速率，油给我加满！\n- 优化了部分 UI\n- 添加了 PEL 空间管理模块\n- 修复了一些 BUG",
+      "tag_name": "v1.2.4-BetaFix",
+      "name": "PeacefulEcoLauncher 1.2.4 BetaFix",
+      "body": "- 巨幅优化下载速率，油给我加满！\n- 优化了部分 UI\n- 添加了 PEL 空间管理模块\n- 修复了一些 BUG\n- Fix:优化了部分界面的操作逻辑",
       "draft": false,
       "prerelease": true,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:075eafe4d614bab7db910919d8e7b59979e4e6fbb6d2b47bc2ec90de439df196",
-          "size": 20424704,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.4-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:fc82314da87722a12cd9a60fdc47815af97dd1889e76797f6cb160391b2708e8",
+          "size": 20425216,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.4-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
     }
