@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.2.5-Beta",
-      "name": "PeacefulEcoLauncher 1.2.5 Beta",
-      "body": "- 联机模块改为选择性安装，需要使用联机功能时从 GitHub 下载。",
+      "tag_name": "v1.2.5-BetaFix",
+      "name": "PeacefulEcoLauncher 1.2.5 BetaFix",
+      "body": "- 优化了联机模块下载流程，现在联机模块由夸克网盘自动下载。\n- 优化了部分 UI 布局。\n- 修复了一些漏洞。",
       "draft": false,
       "prerelease": true,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:a124917a6842ae21fba7ad1d8fc49acdd99de407710fc34969c179a118460fa6",
-          "size": 6594560,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.5-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:99d2eee431eddebbc9b33632d7b3b954fe06d1d3107628ced706187f0741157e",
+          "size": 6637568,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.5-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
     }
