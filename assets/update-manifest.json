@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.2.6-Beta",
-      "name": "PeacefulEcoLauncher 1.2.6 Beta",
-      "body": "- 首页新增官网入口。\n- 优化部分界面的显示和交互。\n- 修复启动游戏时未能正确检测兼容 Java 的问题。\n- 安装模组时，启动器会记住上次手动选择的目标游戏实例，24 小时内自动选中，超时后清空。\n- 修复若干已知问题。",
+      "tag_name": "v1.2.6-BetaFix",
+      "name": "PeacefulEcoLauncher 1.2.6 BetaFix",
+      "body": "- Fix: 修复 Java 下载失败问题。\n- 优化部分 UI 显示。\n- 修复自定义内存滑块异常问题。",
       "draft": false,
       "prerelease": true,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:dceaa96c47dbd37f6c80ffec41f5a8c0c3d7b8017f82054de51974124e485813",
-          "size": 6660096,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.6-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:29ffd2f03e997b0d6774c7e4a1f877705877081e817cb6940cf866b1dcd01e35",
+          "size": 6681600,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.6-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
     }
