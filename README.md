@@ -4,13 +4,19 @@
 
 PEL 是一个 Windows 上的 Minecraft Java 版启动器。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.2.7 BetaFix**</sub>
+<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.2.8 Beta**</sub>
 
 </div>
 
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
 PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
+
+## 1.2.8 Beta 更新
+
+- 修复联机功能好友无法粘贴邀请码。
+- 修复了大量 UI 错位。
+- 修复了一些小问题。
 
 ## 1.2.7 BetaFix 更新
 
