@@ -4,13 +4,21 @@
 
 PEL 是一个 Windows 上的 Minecraft Java 版启动器。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.2.7 Beta**</sub>
+<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.2.7 BetaFix**</sub>
 
 </div>
 
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
 PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
+
+## 1.2.7 BetaFix 更新
+
+- 修复了部分 UI 错位问题。
+- 优化了一些页面。
+- 优化了下载模组的前置检测逻辑。
+- 修复了一些 BUG。
+- Fix: 修复若干问题。
 
 ## 1.2.7 Beta 更新
 
@@ -58,7 +66,7 @@ PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载
 
 **下载安全提醒：** 如果使用 Edge 浏览器下载，可能会看到“通常不会下载……请在打开前确保信任……”的安全提示。处理步骤：将光标移到下载列表 → 点击列表右侧的三个点 → 选择「保留」→ 点击删除右侧的倒三角 → 选择「仍然保留」。
 
-**便携模式：** 在 EXE 同目录创建一个名为 `PEL.portable` 的空文件，再重启 PEL。旧版便携设置仍兼容，不需要手动改名或移动已有实例。
+**日志目录：** `%LOCALAPPDATA%\PEL\Logs` 下按 `launcher`（启动器）、`startup`（启动诊断）、`games`（游戏启动）、`downloads`（下载性能）分类；旧版启动器的常见日志会在启动时归类。启动卡住时优先提供 `startup\startup-latest.txt`。**数据目录：** 设置保存在程序目录的 `Launcher` 文件夹；运行时、日志、Java 和其他大型数据保存在用户数据目录。旧版 `PEL.portable` / `Geode.portable` 标记不再启用便携模式，旧数据会按启动器的数据迁移逻辑处理。
 
 **已经装过游戏？** 不用重新下载。打开「存储位置 → 导入或找回游戏目录」，可以检测 PCL2、HMCL 或旧版 PEL 的目录，也可以手动添加 `.minecraft`。导入只是登记位置，不会移动或删除你的文件。
 
@@ -91,7 +99,7 @@ PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载
 
 如果旧版安装整合包时提示找不到 `client.lzma`，覆盖升级后可以重新导入原来的整合包 ZIP，不需要清空游戏目录。
 
-如果已经生成日志，可在默认日志目录 `%LOCALAPPDATA%\PEL\Logs` 查找 `bootstrap.log`、`startup-latest.txt` 和 `launcher-errors.log`。如果在日志目录创建前就退出，发弹窗截图即可。
+如果已经生成日志，可在 `%LOCALAPPDATA%\PEL\Logs\startup` 查找 `bootstrap.log`、`startup-latest.txt` 和 `update.log`；界面与启动器错误日志在 `%LOCALAPPDATA%\PEL\Logs\launcher`。如果在日志目录创建前就退出，发弹窗截图即可。
 
 ## 制作启动器的初衷
 
