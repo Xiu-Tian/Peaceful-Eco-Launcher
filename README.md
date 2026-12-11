@@ -8,7 +8,7 @@ PEL 是一个 Windows 上的 Minecraft Java 版启动器。装游戏、找模组
 
 </div>
 
-[下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
+[下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share) · [官网](https://www.peacefulecolauncher.com/)
 
 PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
 
