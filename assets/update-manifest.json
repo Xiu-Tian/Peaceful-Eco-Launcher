@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.2.8-Beta",
-      "name": "PeacefulEcoLauncher 1.2.8 Beta",
-      "body": "- 修复联机功能好友无法粘贴邀请码。\n- 修复了大量 UI 错位。\n- 修复了一些小问题。",
+      "tag_name": "v1.2.9-Beta",
+      "name": "PeacefulEcoLauncher 1.2.9 Beta",
+      "body": "- 添加首次启动引导\n- 优化了整体UI界面\n- 已同步更新26.4游戏版本\n- 修复各类反馈细节小问题",
       "draft": false,
       "prerelease": true,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:836ccf92b53c1c6e609ee5baaec295f2e97f0f00ebbd647b8636f9d6756e1558",
-          "size": 6697472,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.8-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:43a98b21309bcc114a7f280c4e95517a02cb57e93201c724cbedc69f7330251f",
+          "size": 6749184,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.9-Beta/PeacefulEcoLauncher.exe"
         }
       ]
     }
