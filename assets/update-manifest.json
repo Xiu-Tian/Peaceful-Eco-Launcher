@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.2.9-Beta",
-      "name": "PeacefulEcoLauncher 1.2.9 Beta",
-      "body": "- 添加首次启动引导\n- 优化了整体UI界面\n- 已同步更新26.4游戏版本\n- 修复各类反馈细节小问题",
+      "tag_name": "v1.2.9-BetaFix",
+      "name": "1.2.9 BetaFix",
+      "body": "- 添加首次启动引导\n- 优化了整体UI界面\n- 已同步更新26.4游戏版本\n- 修复各类反馈细节小问题\n- 修复外置登录无法使用的问题\n- 修复部分UI显示",
       "draft": false,
       "prerelease": true,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:43a98b21309bcc114a7f280c4e95517a02cb57e93201c724cbedc69f7330251f",
-          "size": 6749184,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.9-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:91d53e2c31a2dad64f5513e7f8ddec9a778c51ecae16ec852ea0973b49ee4643",
+          "size": 6751744,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.9-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
     }
