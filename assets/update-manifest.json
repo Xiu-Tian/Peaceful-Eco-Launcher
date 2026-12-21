@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.3.6-BetaFix",
-      "name": "PeacefulEcoLauncher 1.3.6 BetaFix",
-      "body": "- 优化部分 UI 交互动画\n- 优化整合包实例图标\n- 优化存储管理中的深度搜索功能\n- 添加引导中启动器快捷方式\n- 添加下载任务详细写入位置\n- 修复部分已知问题和用户反馈的BUG",
+      "tag_name": "v1.3.7-Beta",
+      "name": "1.3.7 Beta",
+      "body": "- 修复模组安装时遗漏前置依赖的问题。\n- 优化版本管理中的引导。\n- 优化音乐模块。\n- 修复一些 BUG。",
       "draft": false,
-      "prerelease": true,
+      "prerelease": false,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:7bbfd6fd1df92ee9735c6fbebf4f9d43f3552c46d7331356ae54a1813ac8f590",
-          "size": 6557184,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.3.6-BetaFix/PeacefulEcoLauncher.exe"
+          "digest": "sha256:257368f4ec452534745694695e9f25555b30d71419398c746e3c8ef3e305a1e5",
+          "size": 6581760,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.3.7-Beta/PeacefulEcoLauncher.exe"
         }
       ]
     }
