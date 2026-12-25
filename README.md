@@ -2,24 +2,21 @@
 
 # Peaceful Eco Launcher
 
-PEL 是一个 Windows 上的 Minecraft Java/基岩 版启动器。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
+PEL 是一个 Windows 上的 Minecraft 启动器，支持 Java 版和基岩版。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.3.9 Beta**</sub>
+<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.3.9 BetaFix**</sub>
 
 </div>
 
-[ [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) ] [ [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share) ] [ [官网](https://www.peacefulecolauncher.com/) ]
+[下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
 PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
 
-## 1.3.9 Beta 更新
+## 1.3.9 BetaFix 更新
 
-- 新增基岩版支持
-- 新增基岩版资源包，行为包管理，支持拖拽导入
-- 优化实例列表加载速度
-- 优化部分UI组件样式
-- 恢复资源中心服务器列表
-- 修复已知部分BUG
+- 优化基岩版启动界面
+- 修复若干 BUG
+
 
 ## 第一次用 PEL
 
