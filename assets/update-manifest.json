@@ -10,8 +10,8 @@
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:96b5d4bcf0972bb5cdaa5b4c2e5e31a0bbd7be623eb2f7fbe8d34da6c555604b",
-          "size": 6731264,
+          "digest": "sha256:bde484c1dbc9a3f97399aca743990e7af420d105cb6913097e781d9f18e9f60f",
+          "size": 6731776,
           "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.3.9-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
