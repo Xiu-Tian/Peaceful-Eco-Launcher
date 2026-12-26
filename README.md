@@ -4,7 +4,7 @@
 
 PEL 是一个 Windows 上的 Minecraft 启动器，支持 Java 版和基岩版。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.3.9 BetaFix**</sub>
+<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.4.0 Beta**</sub>
 
 </div>
 
@@ -12,10 +12,10 @@ PEL 是一个 Windows 上的 Minecraft 启动器，支持 Java 版和基岩版�
 
 PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
 
-## 1.3.9 BetaFix 更新
+## 1.4.0 Beta 更新
 
-- 优化基岩版启动界面
-- 修复若干 BUG
+- 优化了一些按钮 UI
+- 修复了若干 BUG
 
 
 ## 第一次用 PEL
