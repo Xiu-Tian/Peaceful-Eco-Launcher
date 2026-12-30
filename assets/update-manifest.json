@@ -2,17 +2,17 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "tag_name": "v1.4.2-Beta",
-      "name": "1.4.2 Beta",
-      "body": "- 增加全新主题“晶透”，免费使用！\n- 在资源页面添加基岩版页面\n- 新增“亿些东西”\n- 新增繁体中文、英语语言选项\n- 优化大部分 UI 交互\n- 修复若干 BUG",
+      "tag_name": "v1.4.2-BetaFix",
+      "name": "1.4.2 BetaFix",
+      "body": "- 增加全新主题“晶透”，免费使用！\n- 在资源页面添加基岩版页面\n- 新增“亿些东西”\n- 新增繁体中文、英语语言选项\n- 优化大部分 UI 交互\n- 修复若干 BUG\n\n- **Fix：**\n  - 修复了最大化显示异常的问题\n  - 优化了音乐播放的随机播放\n  - 在右上角添加了“关于”，整合了原来的“加入QQ群”入口",
       "draft": false,
       "prerelease": false,
       "assets": [
         {
           "name": "PeacefulEcoLauncher.exe",
-          "digest": "sha256:9bf0d5abe7b14c015b3bebb52f367fb96b386276f4d80d169e79e1403e5bfa27",
-          "size": 6357504,
-          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.4.2-Beta/PeacefulEcoLauncher.exe"
+          "digest": "sha256:51e9a09f01ec93041ab789232b15726ac7c6d5cb2b086af5652eedcb3e06359b",
+          "size": 6362112,
+          "browser_download_url": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.4.2-BetaFix/PeacefulEcoLauncher.exe"
         }
       ]
     }
