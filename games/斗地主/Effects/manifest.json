@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "file": "pel-table-v1.json",
+  "bytes": 834113,
+  "sha256": "d9f49a609f2b814558557235fe3af5c3d943b56b74c6d88f20dbfb89d48c27c9",
+  "effects": {
+    "select": "选牌",
+    "deselect": "取消选牌",
+    "deal": "发牌",
+    "play": "出牌",
+    "pass": "不出",
+    "tick": "倒计时",
+    "bomb": "炸弹",
+    "rocket": "火箭",
+    "plane": "飞机",
+    "win": "胜利",
+    "lose": "落败",
+    "call": "叫地主与抢地主"
+  },
+  "theme": "竹间闲局",
+  "format": {
+    "effects": "WAV / Base64",
+    "theme": "MP3 / Base64"
+  },
+  "credits": "PEL 斗地主 · 使用 Sound 生成并剪辑的原创音效和器乐配乐"
+}
