@@ -1,0 +1,21 @@
+PEACEFUL ECO LAUNCHER — Minecraft inventory icon sources
+
+These unmodified PNGs identify game versions and loaders in the resource
+cart and installation wizard. The loader imagery matches the PCL reference.
+
+vanilla.png — Grass Block, Minecraft Java Edition 1.20.1 client window icon.
+  Mojang asset index: icons/icon_32x32.png
+  https://piston-meta.mojang.com/v1/packages/843dbe158d533621543176abd7994ac81079f97c/5.json
+  https://resources.download.minecraft.net/af/af96f55a90eaf11b327f1b5f8834a051027dc506
+
+Source (PCL Community Edition, Apache-2.0; license included in the build):
+https://github.com/PCL-Community/PCL2-CE/tree/3cbf4db05da64166890e4fcf99db3236e7e6bbee/PCL.Launcher/Assets/Images/Blocks
+  fabric.png     <- Fabric.png    (rolled fabric)
+  forge.png      <- Anvil.png     (anvil)
+  neoforge.png   <- NeoForge.png  (pixel fox)
+  optifine.png   <- GrassPath.png (dirt path)
+  liteloader.png <- Egg.png       (egg)
+
+Artwork and marks belong to their respective rights holders.
+Peaceful Eco Launcher is not an official Minecraft product and is not
+approved by or associated with Mojang or Microsoft.

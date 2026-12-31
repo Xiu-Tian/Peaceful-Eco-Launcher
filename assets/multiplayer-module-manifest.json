@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "moduleVersion": "0.2.1",
+  "cacheRevision": "0.2.1-stable-lifecycle-6",
+  "easyTierVersion": "2.6.4",
+  "assetName": "MinecraftEasyRelay-0.2.1-win-x64.zip",
+  "size": 13834954,
+  "sha1": "e08c0f054b6e48c40ea2c82c49c0700e0611c6d0",
+  "sha256": "52f6fc9e55bd67f3dccba154f8987821f78338bde32bb0d9fcc62c4921efff2a",
+  "quarkShareUrl": "https://pan.quark.cn/s/87ca6bc122d4",
+  "quarkArchive": {
+    "fileName": "联机模块.zip",
+    "size": 13466935,
+    "sha256": "392831a6f88d7a10bb842595023d40a7231c007446d548368b1d79ebaeb7b993",
+    "wrapped": true
+  },
+  "downloadUrl": "https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.2.5-Beta/MinecraftEasyRelay-0.2.1-win-x64.zip"
+}

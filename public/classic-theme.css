@@ -1,0 +1,162 @@
+/*
+ * Classic theme chooser/presentation support.
+ * The original day/night appearance is retained in the base app.css and the
+ * desktop backup. Keep that backup untouched; this file lets users
+ * choose those existing styles beside the newer Liquid Glass pair.
+ */
+.theme-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.theme-option { min-width:0; }
+.theme-preview {
+  background:linear-gradient(145deg,var(--preview-base) 0 55%,var(--preview-accent) 56% 100%);
+}
+.theme-preview-classic-light { --preview-base:#ffffff; --preview-accent:#dff1e7; }
+.theme-preview-classic-dark { --preview-base:#142322; --preview-accent:#25453a; }
+.theme-preview-liquid-light { --preview-base:#e1eeec; --preview-accent:#82c6b0; }
+.theme-preview-liquid-dark { --preview-base:#0f1c1d; --preview-accent:#265e51; }
+.theme-preview-crystal {
+  position:relative;
+  background:linear-gradient(145deg,#90a9d0,#eff5ff 42%,#c8d5ed 68%,#667da4);
+  box-shadow:inset 0 1px 1px #ffffffc9;
+}
+.theme-preview-crystal::after {
+  content:"";position:absolute;inset:4px 7px;border-radius:7px;
+  border:1px solid #fffd;background:linear-gradient(135deg,#ffffff57,transparent 55%);
+  box-shadow:inset 1px 1px 1px #fff9,inset -1px -1px 2px #10577335,0 2px 4px #13566e4d;
+}
+html[data-theme-style="classic"][data-theme="light"] .theme-option {
+  border-color:#dce8e1; background:#ffffffb8; color:#26313b;
+}
+html[data-theme-style="classic"][data-theme="light"] .theme-option.active {
+  border-color:#79c99b; background:#e8f7ee; box-shadow:0 0 0 2px #79c99b22;
+}
+html[data-theme-style="classic"][data-theme="light"] .theme-option small { color:#718078; }
+html[data-theme-style="classic"][data-theme="dark"] .theme-option {
+  border-color:#45625a; background:#1b302d; color:#e8f0ec;
+}
+html[data-theme-style="classic"][data-theme="dark"] .theme-option.active {
+  border-color:#36d98a; background:#214237; box-shadow:0 0 0 2px #36d98a22;
+}
+html[data-theme-style="classic"][data-theme="dark"] .theme-option small { color:#a7b8b1; }
+html[data-theme-style="classic"][data-theme="dark"] body #homeOverview > .overview-hero {
+  background-image:linear-gradient(90deg,rgba(10,38,31,.94) 0%,rgba(10,38,31,.76) 43%,rgba(10,38,31,.18) 100%),url("assets/overview-dark.png") !important;
+  background-size:cover !important; background-position:center !important;
+}
+
+@media (max-width:760px) {
+  .theme-options { grid-template-columns:1fr; }
+}
+
+/* Keep theme labels in a fixed second column while the selected theme changes. */
+#viewSettings .theme-option {
+  position:relative;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr);
+  align-items:center;
+  min-width:0;
+  min-height:64px;
+  box-sizing:border-box;
+  transform:none!important;
+  transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s!important;
+}
+#viewSettings .theme-option-copy {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:center;
+  gap:3px;
+  min-width:0;
+}
+#viewSettings .theme-option-copy > b,
+#viewSettings .theme-option-copy > small {
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#viewSettings .theme-option-copy > .crystal-option-title {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:3px 6px;
+}
+#viewSettings .crystal-option-title .crystal-option-note {
+  padding:1px 5px;
+  border-radius:5px;
+  background:var(--button-danger-bg);
+  color:var(--button-danger-fg);
+  font-size:var(--pel-micro);
+  font-weight:500;
+  line-height:1.4;
+  white-space:normal;
+}
+#viewSettings .theme-option:active {
+  transform:none!important;
+  filter:none!important;
+}
+
+/* Keep the desktop glass and its panel edges continuous during sizing.
+   Other themes can suspend their blur passes, except for modal backdrops. */
+html[data-pel-window-resizing="true"]:not([data-crystal-glass="desktop"]) body *:not(:where(
+  .modalback,.skinback,.resource-modalback,.resource-targetback,
+  .mod-cart-back,.modpack-import-back,.wizback,.startup-lock,.modpack-drop-overlay
+)),
+html[data-pel-window-resizing="true"]:not([data-crystal-glass="desktop"]) body *::before,
+html[data-pel-window-resizing="true"]:not([data-crystal-glass="desktop"]) body *::after {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html[data-pel-window-resizing="true"] body *,
+html[data-pel-window-resizing="true"] body *::before,
+html[data-pel-window-resizing="true"] body *::after {
+  transition-duration:0s!important;
+  animation-play-state:paused!important;
+}
+html[data-pel-window-resizing="true"]:not([data-crystal-glass="desktop"]) body * {
+  box-shadow:none!important;
+}
+
+/* Release-note art uses lazy <img> elements so it can be persisted locally. */
+.lib-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.store-card .cover .store-cover-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
+
+/* Keep the latest version distinct while visually tying it to the title. */
+#viewStore .store-hero #storeLatest{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:28px;
+  box-sizing:border-box;
+  margin-left:12px;
+  padding:4px 10px;
+  border:1px solid rgba(88,205,143,.24);
+  border-radius:8px;
+  background:rgba(88,205,143,.09);
+  line-height:1;
+  vertical-align:middle;
+  box-shadow:none;
+  text-shadow:none;
+}
+#viewStore .store-hero #storeLatest .latest-label{
+  color:#8fb7a0;
+  font-size:var(--pel-caption);
+  font-weight:600;
+  letter-spacing:.01em;
+}
+#viewStore .store-hero #storeLatest .latest-number{
+  color:#73e3a8;
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+html[data-theme="light"] #viewStore .store-hero #storeLatest{
+  border-color:rgba(39,139,87,.2);
+  background:rgba(39,139,87,.055);
+}
+html[data-theme="light"] #viewStore .store-hero #storeLatest .latest-label{color:#718579}
+html[data-theme="light"] #viewStore .store-hero #storeLatest .latest-number{color:#218252}
+@media(max-width:760px){
+  #viewStore .store-hero #storeLatest{gap:5px;margin-left:8px;padding:4px 8px}
+  #viewStore .store-hero #storeLatest .latest-number{font-size:13px}
+}

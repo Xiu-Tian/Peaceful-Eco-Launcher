@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 112 112" width="112" height="112">
+  <title>Peaceful Eco Launcher</title>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2=".86" y2="1">
+      <stop stop-color="#101114" stop-opacity=".66"/>
+      <stop offset=".67" stop-color="#030406" stop-opacity=".89"/>
+      <stop offset="1" stop-color="#0d0e11" stop-opacity=".68"/>
+    </linearGradient>
+    <linearGradient id="reflection" x1=".16" y1=".12" x2=".8" y2=".92">
+      <stop stop-color="white" stop-opacity=".36"/>
+      <stop offset=".82" stop-color="white" stop-opacity=".02"/>
+      <stop offset="1" stop-color="white" stop-opacity=".28"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".5" y2="1">
+      <stop stop-color="white" stop-opacity=".85"/>
+      <stop offset=".55" stop-color="white" stop-opacity=".28"/>
+      <stop offset="1" stop-color="white" stop-opacity=".6"/>
+    </linearGradient>
+    <path id="mark" d="M60.5 14Q64 12 67.5 14L104.5 35.5Q108 37.5 108 41.5V86.5Q108 90.5 104.5 92.5L67.5 114Q64 116 60.5 114L54 110.2V87Q54 85 55.8 86L61.5 89.3Q64 90.8 66.5 89.3L83.5 79.5Q86 78 86 75V53Q86 50 83.5 48.5L66.5 38.7Q64 37.2 61.5 38.7L44.5 48.5Q42 50 42 53V103.3L23.5 92.5Q20 90.5 20 86.5V41.5Q20 37.5 23.5 35.5Z"/>
+  </defs>
+  <!-- The P is negative space. Only the cut edges catch light on dark desktops. -->
+  <use href="#mark" fill="url(#glass)"/>
+  <path fill="url(#reflection)" d="M21.5 37Q22 36.4 23.5 35.5L60.5 14Q64 12 67.5 14L104.5 35.5Q106 36.4 106.5 37L85.3 49.9L66.5 38.7Q64 37.2 61.5 38.7L42.7 49.9Z"/>
+  <path fill="white" fill-opacity=".1" d="M21.5 37L42.7 49.9Q42 51 42 53V78L21.5 90.5Q20 89 20 86.5V41.5Q20 38.5 21.5 37Z"/>
+  <path d="M21.5 37L42.7 49.9M85.3 49.9L106.5 37" stroke="white" stroke-opacity=".42"/>
+  <use href="#mark" fill="none" stroke="url(#edge)" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M64 52L74.4 58V70L64 76L53.6 70V58Z" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M54 58L64 52.3L74 58L64 64Z" fill="white" fill-opacity=".34"/>
+  <path d="M54 58L64 64V75.6L54 69.8Z" fill="white" fill-opacity=".13"/>
+</svg>

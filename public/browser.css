@@ -1,0 +1,76 @@
+.deepseek-glyph { background:#edf2ff!important; color:#4d6bfe!important; box-shadow:none!important }
+.deepseek-glyph svg { width:26px; height:26px }
+html[data-theme="dark"] .deepseek-glyph { background:#273751!important; color:#8aa3ff!important }
+#viewDeepSeek {
+  --browser-text:var(--ink);
+  --browser-surface:var(--mat-solid,#f7fbf8);
+  --browser-controls:var(--mat-field,rgba(255,255,255,.64));
+  display:flex; flex-direction:column; gap:10px; min-height:400px; height:calc(100vh - 116px);
+  color:var(--browser-text);
+}
+#viewDeepSeek[hidden] { display:none!important }
+.browser-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-radius:16px; flex:none }
+.browser-toolbar .btn { padding:8px 11px; font-size:var(--pel-caption); white-space:nowrap }
+.browser-title { font-size:13px; margin:0 8px 0 0; white-space:nowrap }
+.browser-address { display:flex; flex:1; min-width:180px; gap:6px }
+.browser-address input { min-width:0; flex:1; padding:8px 10px; border:1px solid var(--button-border); border-radius:10px; background:var(--browser-surface); color:var(--browser-text); font:inherit; font-size:var(--pel-caption) }
+.browser-address,.browser-address input{-webkit-user-select:text!important;user-select:text!important;cursor:text}
+.browser-address input::selection{background:color-mix(in srgb,var(--browser-text) 22%,transparent);color:inherit}
+.browser-status-section { position:relative; z-index:5; flex:none; min-width:0 }
+.browser-status-row { position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0 }
+.browser-status { flex:1; min-width:min(260px,100%); margin:0; font-size:var(--pel-caption); color:var(--browser-text); min-height:18px; overflow-wrap:anywhere }
+.browser-log-controls { position:relative; z-index:6; display:flex; align-items:center; gap:9px; flex:0 1 580px; width:min(580px,100%); min-width:0; padding:6px 7px 6px 12px; border:1px solid var(--button-border); border-radius:13px; background:var(--browser-controls); box-shadow:0 2px 8px rgba(38,82,57,.04) }
+.browser-log-controls-label { flex:none; color:var(--browser-text); font-size:var(--pel-caption); font-weight:700; white-space:nowrap }
+.browser-log-picker-anchor { position:relative; display:flex; flex:1; min-width:0; align-self:stretch }
+.browser-log-version-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-width:0; height:36px; padding:0 10px 0 12px; border:1px solid var(--button-border); border-radius:9px; background:var(--browser-surface); color:var(--browser-text); font:inherit; font-size:var(--pel-caption); text-align:left; cursor:pointer; transition:border-color .16s ease,box-shadow .16s ease,background .16s ease }
+.browser-log-version-trigger:hover:not(:disabled) { border-color:var(--button-focus); background:color-mix(in srgb,var(--browser-surface) 94%,var(--browser-text)) }
+.browser-log-version-trigger:focus-visible,.browser-address input:focus-visible { border-color:var(--button-focus) }
+.browser-log-version-trigger:disabled { cursor:default }
+.browser-log-version-trigger:disabled .browser-log-chevron { opacity:.55 }
+.browser-log-current { overflow:hidden; color:var(--browser-text); font-size:var(--pel-caption); font-weight:650; text-overflow:ellipsis; white-space:nowrap }
+.browser-log-chevron { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:transform .18s ease }
+.browser-log-version-trigger[aria-expanded="true"] .browser-log-chevron { transform:rotate(180deg) }
+/* Match native LogPickerTile height; popover styles are shared with other lists. */
+.browser-log-panel.cs-menu { min-width:0; box-sizing:border-box; overflow:hidden }
+.browser-log-panel[hidden] { display:none!important }
+.browser-log-options { height:100%; overflow:auto; overscroll-behavior:contain }
+.browser-log-options .cs-option { width:100%;height:50px }
+.browser-log-version-trigger[aria-expanded="true"] { border-color:var(--button-focus) }
+.browser-log-copy-btn { min-height:34px; padding:7px 12px!important; border-radius:9px!important; white-space:nowrap }
+.browser-download-progress { display:flex; align-items:center; gap:10px; min-height:20px; color:var(--browser-text); font-size:var(--pel-caption) }
+.browser-download-progress[hidden] { display:none }
+.browser-download-progress progress { width:min(360px,55vw); height:10px; accent-color:#48ad74 }
+.browser-download-progress span { overflow-wrap:anywhere }
+/* Reserve space in trusted chrome: the native browser sits above HTML overlays. */
+.browser-flash {
+  display:flex; flex:none; align-items:center; flex-wrap:wrap; gap:8px 12px;
+  padding:8px 12px; border:1px solid var(--button-border); border-radius:13px;
+  background:var(--browser-controls); color:var(--browser-text); font-size:var(--pel-caption);
+}
+.browser-flash[hidden],.browser-flash [hidden] { display:none!important }
+.browser-flash-info { display:flex; flex:1 1 300px; min-width:0; flex-wrap:wrap; align-items:center; gap:6px 10px }
+.browser-flash-info progress { flex:1 1 100px; min-width:0; max-width:300px; height:10px; accent-color:var(--accent) }
+#browserFlashSize { font-variant-numeric:tabular-nums }
+#browserFlashSize:empty { display:none }
+.browser-flash-actions { display:flex; gap:6px; margin-left:auto }
+.browser-flash-actions .btn { padding:7px 12px; font-size:inherit; white-space:nowrap }
+.browser-viewport { flex:1; min-height:240px; position:relative; border:1px solid var(--button-border); border-radius:12px; background:var(--browser-surface); overflow:hidden; display:grid; place-items:center; color:var(--browser-text); }
+.browser-placeholder { max-width:450px; padding:24px; text-align:center; font-size:12px }
+html[data-theme="dark"] #viewDeepSeek { --browser-surface:var(--mat-solid,#142322); --browser-controls:var(--mat-field,#172a28) }
+html[data-theme="dark"] .browser-log-controls { border-color:var(--dark-line); box-shadow:0 10px 28px rgba(0,0,0,.25) }
+/* The address, log picker and viewport sit inside the desktop-facing main area.
+   Keep their surfaces dark only while Crystal actually uses light foregrounds. */
+@media not ((prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-family="crystal"][data-crystal-glass][data-crystal-light-ink] #viewDeepSeek {
+    --browser-surface:var(--crystal-ink);
+    --browser-controls:color-mix(in srgb,var(--crystal-ink) 72%,transparent);
+  }
+}
+@media(prefers-reduced-motion:reduce) { .browser-log-version-trigger,.browser-log-chevron,.browser-log-options .cs-option { transition:none } .browser-log-panel.cs-menu { animation:none } }
+@media(max-width:900px) {
+  .browser-status-row { align-items:stretch; flex-direction:column; gap:7px }
+  .browser-log-controls { flex:none; gap:6px; width:100%; padding-left:9px }
+  .browser-log-version-trigger { padding-right:8px; padding-left:9px }
+  .browser-log-copy-btn { padding-right:9px!important; padding-left:9px!important }
+
+}

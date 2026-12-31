@@ -1,0 +1,1204 @@
+/* Shared theme chooser and the material renderer used by Liquid Glass and Crystal. */
+.settings-theme-panel { grid-column:1/-1; }
+.theme-option { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; color:var(--ink); text-align:left; cursor:pointer; }
+.theme-option > span:last-child { display:grid; gap:3px; }
+.theme-option small { color:var(--muted); font-size:var(--pel-caption); }
+.theme-preview { width:38px; height:30px; border:1px solid var(--line); border-radius:8px; }
+
+/* Opaque plate. Primary islands share an inset rim, contact shadow and a softer cast shadow. */
+html[data-theme-style="liquid"][data-theme] {
+  --ink:#101d1c;
+  --muted:#304441;
+  --accent:#00614d;
+  --button-primary-bg:#82c6b0;
+  --button-primary-fg:#08312a;
+  --button-primary-hover:#78bda7;
+  --button-primary-pressed:#70b59e;
+  --mat-action-bg:#65d6b543;
+  --mat-action-hover:#65d6b566;
+  --mat-action-pressed:#4dc5a47a;
+  --mat-action-ink:#064c3e;
+  --mat-action-edge:#ffffff9c;
+  --mat-action-sheen:linear-gradient(155deg,#ffffff8c,#ffffff1a 55%,#ffffff4d);
+  --mat-action-shadow:inset 0 1px 1px #ffffffb3,inset 0 -1px 2px #16856a24,
+    0 0 0 1px #16856a26,0 4px 10px -3px #12624e38;
+  --mat-action-wash:#d4f6ecb8;
+  --button-disabled-bg:#dce8e6;
+  --button-disabled-fg:#516662;
+  --mat-quiet-bg:#ffffff85;
+  --mat-quiet-hover:#ffffffdc;
+  --mat-quiet-pressed:#d5e9e6;
+  --mat-quiet-edge:#ffffffb8;
+  --mat-quiet-sheen:linear-gradient(155deg,#ffffffad,transparent 58%,#ffffff45);
+  --mat-quiet-shadow:inset 0 1px 1px #ffffffc4,inset 0 -1px 2px #3059530d,
+    0 1px 2px #25494517,0 4px 9px -4px #173c4038;
+  --mat-seek-rail:#28695c17;
+  --mat-seek-fill:linear-gradient(90deg,#4bb99da6,#78d9be91);
+  --mat-seek-knob:linear-gradient(155deg,#fff 12%,#d1f9ec 68%,#95dfc7);
+  --mat-seek-shadow:0 0 0 1px #13765e75,0 2px 4px #07443542;
+  --line:#244c451b;
+  --mat-canvas:#e1eeec;
+  --mat-solid:#f1f8f6;
+  --mat-bar:#f8fcfba8;
+  --mat-rail:#ffffff62;
+  --mat-sheet:#f4fbf9e0;
+  --mat-pane:#ffffff37;
+  --mat-tile:#30585306;
+  --mat-field:#273d3a0e;
+  --mat-hover:#ffffff85;
+  --mat-selected:#d9f6ee;
+  --mat-accent-line:#0b8e7880;
+  --mat-glint:#fffffff2;
+  --mat-corner:var(--mat-glint);
+  --mat-optics-rim:var(--island-rim);
+  --mat-cover-rim:inset 0 1px 2px #ffffff82,inset 0 0 14px #ffffff21;
+  --mat-cover-control:inset 0 0 0 1px #ffffff40,inset 0 1px 0 #ffffff4f,0 2px 7px #0001;
+  --mat-edge:#ffffffa3;
+  --mat-sheen:linear-gradient(142deg,#ffffff40,transparent 55%,#ffffff1f);
+  --mat-lens:linear-gradient(130deg,#d6f1e7,#c8e8de);
+  --mat-nav-ink:#004735;
+  --island-rim:inset 0 1px 1px #ffffffe8, inset 1px 0 1px #ffffff70,
+    inset 0 -2px 7px #ffffff54, inset 0 6px 14px #71938e0d;
+  --island-shadow:0 3px 6px -3px #183d3a12, 0 11px 21px -8px #193f3d20;
+  --tile-shadow:inset 0 1px 1px #ffffffaf, 0 3px 7px -3px #23484416;
+  --poster-shadow:0 5px 10px -4px #193f3d30;
+  --hero-shadow:0 4px 9px -4px #1f373625, 0 12px 20px -7px #1d393830;
+  --tile-edge:#ffffff4d;
+  --mat-lift:var(--island-rim),var(--island-shadow);
+  --mat-float:0 1px 3px #1a3f561a,0 18px 60px #17345533;
+  --mat-hero:linear-gradient(105deg,#fafcfdab,#f4f8fb61),
+    radial-gradient(ellipse at 80% 20%,#d9e6f080,transparent 52%);
+  --mat-photo-wash:linear-gradient(100deg,#f3fbfff5,#eef9ffe0 min(600px,86%),#f1fbff1f 98%);
+  --mat-guest:#285c8c;
+  --mat-backdrop:#112c2940;
+  --mat-focus:#067961;
+  --mat-blur:blur(24px) saturate(148%);
+  --mat-frost:blur(16px) saturate(130%);
+  --mat-polish:inset 0 1px 0 var(--mat-glint),inset 1px 0 var(--mat-edge);
+  --page-canvas:var(--mat-canvas);
+  --glass:var(--mat-pane);
+  --glass2:var(--mat-sheet);
+  --shadow:var(--mat-lift);
+  --pel-ui-shadow:var(--shadow);
+  --pel-caption-ink:var(--muted);
+  --pel-ui-text:var(--ink);
+  --pel-ui-muted:var(--muted);
+  --pel-ui-line:var(--line);
+  --pel-ui-accent:var(--accent);
+  --pel-ui-radius-large:25px;
+  --pel-ui-radius-card:16px;
+  --pel-ui-radius-control:12px;
+}
+html[data-theme-style="liquid"][data-theme="light"] { color-scheme:light; }
+html[data-theme-style="liquid"][data-theme] body {
+  isolation:isolate;
+  color:var(--ink)!important;
+  background:var(--page-canvas)!important;
+}
+html[data-theme-style="liquid"] body #appRoot { background:transparent!important; }
+html[data-theme-style="liquid"] body .wallpaper {
+  z-index:-1;
+  pointer-events:none;
+  background:var(--page-canvas)!important;
+}
+
+/* Only Crystal and Liquid Glass night draw a thin rim. In daylight the
+   canvas meets the native rounded edge directly, including during resize. */
+@media not ((prefers-reduced-transparency:reduce) or (prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-style="liquid"]:is([data-theme-family="crystal"],[data-theme="dark"]) body::after {
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:20;
+    pointer-events:none;
+    border-radius:var(--pel-window-radius, 13px);
+    box-shadow:inset 0 0 0 1px var(--mat-edge);
+  }
+  /* The host removes its round region while sizing and when maximized. */
+  html[data-theme-style="liquid"]:is([data-pel-window-maximized],[data-pel-window-resizing="true"]) body::after {
+    border-radius:0;
+  }
+}
+
+/* Paint through the translucent rim once; tiling from the padding box wraps
+   the opposite edge of a gradient into the 1px border. */
+html[data-theme-style="liquid"] :is(.theme-preview,.mem-slider-row input[type="range"]) {
+  background-origin:border-box!important;
+  background-repeat:no-repeat!important;
+}
+
+/* The content layer is quiet and does not sample the backdrop. In particular,
+   a scrollable list of 100 cards costs no more blur passes than an empty one. */
+html[data-theme-style="liquid"] #appRoot .glass {
+  backdrop-filter:none!important;
+  border-color:var(--line)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(
+  .panel.glass,.launch-strip,.account-login-card,.account-list-panel,.resource-toolbar,
+  .resource-sidebar,.mod-cart-entry,.online-offline-note,.online-status,.online-players,.online-guide,
+  .resource-card,.store-card
+),
+html[data-theme-style="liquid"] #appRoot #homeOverview .panel.glass,
+html[data-theme-style="liquid"] #viewSettings .settings-unified > .settings-panel {
+  background:var(--mat-sheen) border-box no-repeat var(--mat-pane)!important;
+  border-color:var(--mat-edge)!important;
+  border-radius:var(--pel-ui-radius-large)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+html[data-theme-style="liquid"] #appRoot #viewSettings .settings-unified {
+  background:transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot .view :is(.store-card,.resource-card) {
+  backdrop-filter:none!important;
+  border-radius:var(--pel-ui-radius-card)!important;
+  box-shadow:var(--tile-shadow)!important;
+}
+/* These controls sit on a uniform panel. Keep the tint and rim, not a
+   separate backdrop surface for every item in a long list. */
+html[data-theme-style="liquid"] #appRoot .view :is(.store-filter-chips .chip,.btn:not(.primary)) {
+  backdrop-filter:none!important;
+}
+html[data-theme-style="liquid"] .resource-card .resource-install { --mat-frost:none; }
+html[data-theme-style="liquid"] #appRoot .store-card .cover { border-radius:13px 13px 0 0!important; }
+html[data-theme-style="liquid"] #appRoot .view :is(.store-card,.resource-card):hover {
+  background:var(--mat-bar)!important;
+  border-color:var(--mat-accent-line)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+
+/* The native frame needs an empty strip for dragging, even beside the
+   scrollbar. Extend into the gutters without moving the content. */
+html[data-theme-style="liquid"] #appRoot .main {
+  --bleed-start:12px;
+  --bleed-end:6px;
+  margin-inline:calc(-1 * var(--bleed-start)) calc(-1 * var(--bleed-end));
+  padding-inline:var(--bleed-start) var(--bleed-end);
+  border-radius:0;
+}
+@media (max-width:900px) {
+  html[data-theme-style="liquid"] #appRoot .main {
+    --bleed-start:6px;
+    --bleed-end:0px;
+  }
+}
+html[data-theme-style="liquid"] #appRoot :is(.sidebar,.topbar,.browser-toolbar,.settings-jumpnav,.instance-tabs) {
+  background:var(--mat-sheen) border-box no-repeat var(--mat-bar)!important;
+  backdrop-filter:var(--mat-blur)!important;
+  border-color:var(--mat-edge)!important;
+  border-radius:var(--pel-ui-radius-large)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+html[data-theme-style="liquid"] #appRoot .topbar .window-controls {
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot .topbar :is(.window-controls,#btnWall,#launcherFeedbackTop) {
+  backdrop-filter:none!important;
+}
+html[data-theme-style="liquid"] #appRoot .sidebar {
+  background:var(--mat-sheen) border-box no-repeat var(--mat-rail)!important;
+  backdrop-filter:none!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.steam-tab,.settings-jumpnav a,.instance-tab) {
+  color:var(--muted)!important;
+  border-radius:999px!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.steam-tab,.settings-jumpnav a,.instance-tab):hover {
+  background:var(--mat-hover)!important;
+  color:var(--ink)!important;
+}
+html[data-theme-style="liquid"] .steam-topnav { isolation:isolate; }
+/* The real labels stay put under the floating lens during direct dragging. */
+html[data-theme-style="liquid"] :is(#detailTabs,.steam-topnav) :is(.instance-tab,.steam-tab) {
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  --press-color:transparent;
+}
+html[data-theme-style="liquid"] #appRoot :is(#detailTabs,.steam-topnav)[data-lens-drag] :is(.instance-tab,.steam-tab) {
+  cursor:grabbing;
+  color:var(--muted)!important;
+  background:transparent!important;
+  filter:none!important;
+}
+html[data-theme-style="liquid"] :is(#detailTabs,.steam-topnav)[data-lens-drag] :is(.instance-tab,.steam-tab).active::before { opacity:0; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme-style="liquid"]:not(.reduce-motion) .steam-topnav:not([data-lens-drag]) .steam-tab:not(.active) {
+    transition:background-color 360ms ease-in-out,scale var(--press-out);
+  }
+  /* Fade the resting fill on lift, but leave no ghost once the lens moves away. */
+  html[data-theme-style="liquid"]:not(.reduce-motion) :is(#detailTabs,.steam-topnav)[data-lens-drag] .active[data-lens-target]::before {
+    transition:opacity 360ms ease-in-out;
+  }
+}
+html[data-theme-style="liquid"] #appRoot :is(#detailTabs,.steam-topnav)[data-lens-drag] :is(.instance-tab,.steam-tab)[data-lens-target] {
+  color:var(--mat-nav-ink)!important;
+}
+:is(#storePlatformSwitch,#resourcePlatformSwitch) .store-platform-option {
+  touch-action:pan-y;
+  transform:none;
+}
+:is(#storePlatformSwitch,#resourcePlatformSwitch)[data-lens-drag] .store-platform-thumb {
+  transition:none;
+}
+html[data-theme-style="liquid"] .store-platform-switch[data-lens-drag] .store-platform-thumb {
+  opacity:0;
+}
+#appRoot :is(#storePlatformSwitch,#resourcePlatformSwitch)[data-lens-drag] .store-platform-option {
+  cursor:grabbing;
+  transition:none;
+  color:var(--muted)!important;
+}
+#appRoot :is(#storePlatformSwitch,#resourcePlatformSwitch)[data-lens-drag] .store-platform-option[data-lens-target] {
+  color:var(--crystal-ink,var(--mat-nav-ink))!important;
+}
+.tab-drag-lens { display:none; }
+html[data-theme-style="liquid"] .tab-drag-lens {
+  display:block;
+  position:fixed;
+  top:0;
+  left:0;
+  z-index:100;
+  pointer-events:none;
+  border-radius:999px;
+  box-shadow:0 5px 14px var(--lens-shadow,#103c4333),0 1px 3px var(--lens-contact,#103c4338);
+  transition:scale var(--motion-fast) var(--motion-ease);
+}
+.tab-drag-lens > div,.tab-drag-lens::after {
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+}
+.tab-drag-lens::after {
+  content:"";
+  background:linear-gradient(155deg,#ffffff55,transparent 42%,var(--lens-reflection,#72eac419) 78%,#ffffff33),var(--lens-wash,#27c59719);
+  box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px var(--lens-edge,#14796366),inset 0 0 0 1px #ffffff88;
+}
+html[data-theme="dark"] .tab-drag-lens::after {
+  background:linear-gradient(155deg,#ffffff30,transparent 48%,#79ffde12),#4effcb14;
+  box-shadow:inset 0 1px 1px #d1fff5aa,inset 0 -1px 1px #0007,inset 0 0 0 1px #b9fff355;
+}
+html[data-theme-style="liquid"] .tab-drag-lens.settling {
+  opacity:0;
+  transition:translate var(--press-out),scale var(--press-out),opacity ease-in-out;
+  transition-duration:480ms;
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-theme-style="liquid"] .tab-drag-lens { transition:none; }
+}
+html.reduce-motion[data-theme-style="liquid"] .tab-drag-lens { transition:none; }
+@media (forced-colors:active) {
+  .tab-drag-lens::after { outline:2px solid Highlight; }
+}
+html[data-theme-style="liquid"] #appRoot :is(.steam-tab,.instance-tab).active {
+  background:transparent!important;
+  color:var(--mat-nav-ink)!important;
+  overflow:visible!important;
+  animation:none!important;
+  filter:none!important;
+}
+html[data-theme-style="liquid"] .steam-tab.active::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+}
+html[data-theme-style="liquid"] .steam-tab.active::before,
+html[data-theme-style="liquid"] #appRoot .instance-tab.active::before,
+html[data-theme-style="liquid"] #appRoot .store-platform-thumb {
+  background:var(--mat-lens) border-box no-repeat!important;
+  box-shadow:var(--mat-polish),0 1px 4px #0e41511c!important;
+  color:var(--accent)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.side-tools,.profile,.library-head-actions .lib-refresh,.store-platform-switch) {
+  border-color:var(--line)!important;
+  background:var(--mat-field)!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-head-actions .lib-refresh,.profile,.library-item:not(.active)):hover {
+  background:var(--mat-hover)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-item.active,.profile.profile-active) {
+  background:var(--mat-lens) border-box no-repeat!important;
+  color:var(--ink)!important;
+  box-shadow:var(--mat-polish)!important;
+}
+html[data-theme-style="liquid"][data-theme="dark"] .sidebar :is(.library-item.active,.profile.profile-active) {
+  --muted:#dcebf8;
+}
+html[data-theme-style="liquid"] #appRoot :is(.brand,.home-playlist-wrap,.resource-card-foot,.resource-side-title-gap) {
+  border-color:var(--line)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(
+  .brand b,.library-head strong,.library-item b,.profile strong,.panelhead h3,.sectionhead h2,.hardware-value,
+  .home-all-games-grid .home-game-copy b,.theme-option b,.home-update-heading,#homeMusicTitle,#resourceHeading,
+  .crumb b,#resourcePage,.home-section-heading h2,.home-notice-heading h3,.hardware-tile strong,
+  .home-playlist-pane-title,.task-title,.task-stats .stat b,.task-history-main b,.account-login-card h2,
+  #viewSettings .settings-panel .field > label,.settings-env-label,.settings-env-value,.mem-slider-row b,
+  .export-fields input,
+  .resource-card-title b,.resource-card-title .mod-name-only,.resource-card-title .mod-name-cn
+) { color:var(--ink)!important; }
+html[data-theme-style="liquid"] #appRoot :is(
+  .brand small,.library-item small,.profile small,.library-group-toggle,.library-group-toggle small,
+  .panelhead small,.sectionhead p,.hardware-label,.home-all-games-grid .home-game-copy small,.theme-option small,
+  #homeOnlineNoticeBody,.home-notice-heading small,#homeMusicArtist,.home-music-progress,.resource-card-desc,
+  .resource-card-title small,.resource-card-title .mod-name-en,.resource-side-title,.resource-results-head small,
+  .resource-category,.resource-tag,.store-count,.store-platform-option,#launcherAbout,#launcherFeedbackTop,
+  .store-card .sub,.store-card .sub span,#storeLatest .latest-label,.launch-state:not(.error),
+  .settings-env-caption,.settings-env-link,.detail-description p,
+  .launcher-logs-panel .panelnote,.keybind-settings-panel .panelnote,#instanceLogStatus,
+  .home-playlist-pane-title small,.home-playlist-chevron,#homePlaylistName,.mod-name-sep,
+  .crumb span,#resourceTypeHint,.account-tab,
+  .task-hint,.task-history-empty,.account-login-card p,.account-features li,
+  .task-history-main small,.task-history-status small,.java-scan-main small,.java-scan-main code,
+  .home-empty
+) { color:var(--muted)!important; }
+html[data-theme-style="liquid"] #appRoot :is(#launcherAbout,#launcherFeedbackTop,.library-group-toggle):hover,
+html[data-theme-style="liquid"] #appRoot .settings-env-link:hover,
+html[data-theme-style="liquid"] #appRoot :is(
+  .store-platform-option.is-active,.resource-category.active,.resource-downloads,#homeMusicLyric,
+  .hardware-live,#storeLatest .latest-number,.online-guide-summary-action,.online-guide-role.host,
+  .online-guide-summary-icon,.online-card-icon.host,.online-mod-link strong,
+  .online-guide-steps li > span
+) {
+  color:var(--accent)!important;
+}
+html[data-theme-style="liquid"] #appRoot .online-guide-role.guest { color:var(--mat-guest)!important; }
+html[data-theme-style="liquid"][data-theme="light"] .online-guide-safety b { color:#784d14; }
+html[data-theme-style="liquid"] #appRoot .account-tab.active {
+  background:var(--mat-selected)!important;
+  color:var(--accent)!important;
+}
+html[data-theme-style="liquid"] #appRoot .account-tab span { opacity:1; }
+html[data-theme-style="liquid"] #appRoot .account-row {
+  background:var(--mat-tile);
+}
+html[data-theme-style="liquid"] #appRoot .account-row:hover { background:var(--mat-hover); }
+html[data-theme-style="liquid"] #appRoot .account-row.current {
+  background:var(--mat-selected);
+  border-color:var(--mat-accent-line);
+}
+html[data-theme-style="liquid"] #appRoot :is(.account-profile-picker,.account-current-badge,.account-row-avatar) {
+  background:var(--mat-field);
+  border-color:var(--line);
+  color:var(--ink);
+}
+html[data-theme-style="liquid"] #appRoot :is(.account-row-name b,.account-row-type) { color:var(--ink); }
+html[data-theme-style="liquid"] #appRoot :is(
+  .account-profile-note,.account-row-name small,.account-row-last,.account-empty,.account-third-server-reset
+) { color:var(--muted); }
+html[data-theme-style="liquid"] #appRoot .account-third-server-reset:hover { background:var(--mat-hover); }
+html[data-theme-style="liquid"] .steam-divider { background:var(--line); }
+html[data-theme-style="liquid"] #appRoot .resource-card-icon.is-icon-fallback {
+  background:var(--mat-lens) border-box no-repeat!important;
+  color:var(--accent)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.resource-tag,.online-guide-card) {
+  background:var(--mat-tile)!important;
+  border-color:var(--line)!important;
+}
+/* Drive the task gauge, label and status from the same outcome as its bar. */
+html[data-theme-style="liquid"] #viewTasks .task-card {
+  --task-ink:var(--accent);
+  --task-fill:var(--mat-selected);
+  --task-ring:var(--mat-accent-line);
+}
+html[data-theme-style="liquid"] #viewTasks .task-card:has(.task-bar i.error) {
+  --task-ink:var(--button-danger-fg);
+  --task-fill:var(--button-danger-bg);
+  --task-ring:color-mix(in srgb,var(--task-ink) 43%,transparent);
+}
+html[data-theme-style="liquid"] #viewTasks :is(.task-pct,.task-title .tag) {
+  background:var(--task-fill)!important;
+  border-color:var(--task-ring)!important;
+  color:var(--task-ink)!important;
+}
+html[data-theme-style="liquid"] #viewTasks .task-pct :is(b,small) { color:var(--task-ink)!important; }
+html[data-theme-style="liquid"] #viewTasks :is(.task-meta,.task-meta #taskCount,.stat small,.task-dest small) {
+  color:var(--muted)!important;
+}
+html[data-theme-style="liquid"] #viewTasks .task-card:has(.task-bar i.error) #taskPhase { color:var(--task-ink)!important; }
+html[data-theme-style="liquid"] #viewTasks .task-stats { background:var(--mat-tile)!important; }
+html[data-theme-style="liquid"][data-theme="dark"] #viewTasks .task-stats .stat {
+  background:var(--mat-field)!important;
+}
+html[data-theme-style="liquid"] #viewTasks :is(.task-dest code,.task-log,.task-bar) {
+  background:var(--mat-field)!important;
+  color:var(--ink)!important;
+}
+html[data-theme-style="liquid"] #viewTasks .task-bar i:not(.error,.indeterminate,.done) {
+  background:linear-gradient(90deg,#55c9b1,#3cabb6);
+}
+html[data-theme-style="liquid"] #viewTasks :is(.task-history-kind,.done .task-history-status b) {
+  color:var(--accent);
+}
+html[data-theme-style="liquid"] #viewTasks .task-history-row.error .task-history-status b {
+  color:var(--button-danger-fg);
+}
+html[data-theme-style="liquid"][data-theme="light"] #viewTasks .task-history-row.warning .task-history-status b {
+  color:#784d14;
+}
+html[data-theme-style="liquid"] #appRoot .hardware-temperature :is(em,small) {
+  opacity:1;
+  color:var(--muted);
+}
+html[data-theme-style="liquid"] #homeOverview #homeMusicLyric:not(.is-changing) { opacity:1; }
+html[data-theme-style="liquid"] #appRoot :is(.resource-category.active,.store-filter-chips .chip.active) {
+  background:var(--mat-selected)!important;
+  color:var(--accent)!important;
+  border-color:var(--mat-accent-line)!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot .resource-category:not(.active):hover {
+  background:var(--mat-hover)!important;
+}
+html[data-theme-style="liquid"] #appRoot .store-filter-chips .chip:not(.active) {
+  color:var(--muted)!important;
+  background:var(--mat-pane)!important;
+  border-color:var(--line)!important;
+}
+
+/* A search box is one recessed control, never an opaque input inside a pill. */
+html[data-theme-style="liquid"] #appRoot :is(.library-search,.resource-search) {
+  color:var(--muted)!important;
+  background:var(--mat-field)!important;
+  border-color:var(--line)!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-search,.resource-search) input {
+  color:var(--ink)!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-search,.resource-search,.account-input-wrap) input::placeholder {
+  opacity:1;
+  color:var(--muted)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-search,.resource-search):focus-within {
+  background:var(--mat-tile)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.account-input-wrap,.account-select-wrap,.resource-filter),
+html[data-theme-style="liquid"] body :is(
+    .field,.java-form,.resource-download-target,.settings-panel,.keybind-settings-panel,.modal,
+    .loader-fields,.vs-control,.export-fields
+  )
+  :is(.cs-trigger,input:not([type]),input[type="text"],input[type="number"],input[type="password"],textarea) {
+  background:var(--mat-field)!important;
+  border-color:var(--line)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.account-input-wrap,.account-select-wrap,.resource-filter)
+  :is(select,input,.cs-trigger) {
+  background-color:transparent!important;
+  color:var(--ink)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+
+/* Storage and target pickers live outside the main view. Keep their fields
+   legible without relying on native desktop blur being available. */
+html[data-theme-style="liquid"] .storage-modal :is(
+  .storage-list,.storage-launcher-import,.storage-launcher-import-row:not(.is-invalid)
+) {
+  background:var(--mat-field);
+  border-color:var(--line);
+}
+html[data-theme-style="liquid"] .storage-modal :is(.storage-feature-icon,.storage-row-icon) {
+  color:var(--accent);
+  background:var(--mat-field);
+}
+html[data-theme-style="liquid"] .resource-target-option {
+  color:var(--ink);
+  background:var(--mat-field);
+  border-color:var(--line);
+}
+html[data-theme-style="liquid"] .resource-target-option:hover { background:var(--mat-hover); }
+html[data-theme-style="liquid"] .resource-target-option.selected {
+  background:var(--mat-selected);
+  border-color:var(--mat-accent-line);
+  box-shadow:none;
+}
+html[data-theme-style="liquid"] .resource-target-option .resource-target-check { border-color:var(--muted); }
+html[data-theme-style="liquid"] .resource-target-option.selected .resource-target-check { border-color:var(--accent); }
+html[data-theme-style="liquid"] .mod-favorite-copy :is(.mod-name-only,.mod-name-cn) { color:var(--ink); }
+html[data-theme-style="liquid"] .mod-favorite-copy :is(.mod-name-sep,.mod-name-en) { color:var(--muted); }
+
+/* Resource picker: the empty list is guidance, not a selectable file. */
+@media(max-width:720px) {
+  /* Above the floating sidebar (30), below the target chooser (32). */
+  html[data-theme-style="liquid"] #resourceModalBack { z-index:31; }
+}
+html[data-theme-style="liquid"] #resourceModalBack .is-resource-download {
+  --download-line:var(--line);
+  --download-ink:var(--ink);
+  --download-muted:var(--muted);
+  --download-field:var(--mat-field);
+  --download-selected:var(--mat-selected);
+  --download-accent:var(--mat-focus);
+}
+html[data-theme-style="liquid"] #resourceModalBack :is(#resourceModalMeta,.resource-detail-picker-head span) {
+  color:var(--muted);
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-download-versions {
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+}
+html[data-theme-style="liquid"] #resourceModalBack :is(.resource-detail-picker:not([hidden]),.resource-detail-picker-head) {
+  display:contents;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-detail-snapshots {
+  grid-area:1/2;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-file-heading {
+  justify-content:flex-start;
+  flex-wrap:wrap;
+}
+html[data-theme-style="liquid"] #resourceModalBack :is(
+  #resourceDetailPickerHint,.resource-detail-picker-grid,.resource-version-list,#mapExtras
+) {
+  grid-column:1/-1;
+  grid-row:auto;
+  min-width:0;
+}
+html[data-theme-style="liquid"] #resourceModalBack :is(.resource-detail-picker,.resource-dependency-environment) .cs-trigger {
+  background:var(--mat-field)!important;
+  color:var(--ink)!important;
+  border-color:var(--line)!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] #resourceModalBack :is(.resource-detail-picker,.resource-dependency-environment) .cs-trigger:hover:enabled {
+  border-color:var(--mat-accent-line)!important;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-row {
+  background:var(--mat-pane);
+  border-color:var(--line);
+  border-radius:12px;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-row small {
+  color:var(--muted);
+}
+html[data-theme-style="liquid"] #resourceModalBack button.resource-version-row:hover {
+  background:var(--mat-hover);
+}
+html[data-theme-style="liquid"] #resourceModalBack button.resource-version-row.selected {
+  background:var(--mat-selected);
+  border-color:var(--mat-accent-line);
+  box-shadow:none;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-row.selected .resource-version-check {
+  background:var(--mat-action-ink);
+  color:var(--mat-solid);
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-list:has(> .readonly) {
+  scrollbar-gutter:auto;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-row.readonly {
+  flex-direction:column;
+  justify-content:center;
+  gap:8px;
+  min-height:clamp(82px,14vh,112px);
+  padding:14px;
+  text-align:center;
+  background:var(--mat-sheen) border-box no-repeat var(--mat-quiet-bg);
+  border:1px dashed color-mix(in srgb,var(--muted) 24%,transparent);
+  border-radius:15px;
+}
+html[data-theme-style="liquid"] #resourceModalBack .resource-version-row.readonly::before {
+  content:"";
+  flex:none;
+  width:24px;
+  height:24px;
+  background:var(--muted);
+  opacity:.75;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+/* Export choices keep their native inputs, including dynamically listed files. */
+html[data-theme-style="liquid"] #paneExport :is(.export-card,.export-includes) {
+  background:var(--mat-pane);
+  border-color:var(--line);
+}
+html[data-theme-style="liquid"] #paneExport :is(.vs-card-head b,.export-fields span,.export-includes b,.export-checklist label,.export-checklist label > span) {
+  color:var(--ink);
+}
+html[data-theme-style="liquid"] #paneExport :is(.vs-card-head,.export-checklist,.export-actions) small,
+html[data-theme-style="liquid"] #instanceInfo .info-line span,
+html[data-theme-style="liquid"] #versionFolders .version-folder-row small {
+  color:var(--muted);
+}
+html[data-theme-style="liquid"] #paneExport .export-checklist label {
+  background:transparent;
+  border-color:transparent;
+  border-radius:10px;
+  overflow-wrap:anywhere;
+}
+html[data-theme-style="liquid"] #paneExport .export-checklist label:has(:disabled) {
+  cursor:default;
+}
+html[data-theme-style="liquid"] #paneExport .export-checklist label:has(:disabled) > span {
+  color:var(--muted);
+}
+html[data-theme-style="liquid"] #paneExport .export-checklist label:has(:checked:enabled) > span {
+  color:var(--mat-nav-ink);
+}
+html[data-theme-style="liquid"] #paneExport :is(.export-child,.export-child-list) {
+  position:relative;
+}
+html[data-theme-style="liquid"] #paneExport :is(.export-child,.export-child-list)::before {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 -8px;
+  width:1px;
+  background:var(--line);
+  pointer-events:none;
+}
+
+/* One square checkbox surface for pages, dialogs and dynamically created rows.
+   Leave the size to each control and keep slider switches on their own track. */
+@media not (forced-colors:active) {
+  /* The wizard normally paints a second box over its transparent input. */
+  html[data-theme-style="liquid"] .wiz-check-box { display:none; }
+  html[data-theme-style="liquid"] .wiz-check input[type="checkbox"] {
+    appearance:none;
+    opacity:1;
+    padding:0;
+  }
+  html[data-theme-style="liquid"] :is(body,#appRoot) input[type="checkbox"]:not(.settings-toggle-control,[role="switch"],[hidden]) {
+    display:inline-grid;
+    place-items:center;
+    border:1px solid color-mix(in srgb,var(--muted) 60%,transparent);
+    border-radius:7px;
+    background:var(--mat-sheen) border-box no-repeat var(--mat-pane);
+    box-shadow:var(--tile-shadow);
+    animation:none;
+  }
+  html[data-theme-style="liquid"] input[type="checkbox"]:not(.settings-toggle-control,[role="switch"]):is(:checked,:indeterminate) {
+    background:var(--mat-action-sheen) border-box no-repeat var(--mat-action-hover)!important;
+    border-color:var(--mat-accent-line)!important;
+  }
+  html[data-theme-style="liquid"] input[type="checkbox"]:not(.settings-toggle-control,[role="switch"])::before {
+    content:"";
+    width:100%;
+    height:100%;
+    background:var(--mat-action-ink);
+    mask:var(--pel-check-mark) center / contain no-repeat;
+    opacity:0;
+    transform:scale(.65);
+  }
+  html[data-theme-style="liquid"] input[type="checkbox"]:not(.settings-toggle-control,[role="switch"]):is(:checked,:indeterminate)::before {
+    opacity:1;
+    transform:none;
+  }
+  html[data-theme-style="liquid"] input[type="checkbox"]:not(.settings-toggle-control,[role="switch"]):indeterminate::before {
+    mask:none;
+    width:60%;
+    height:2px;
+    border-radius:1px;
+  }
+  html[data-theme-style="liquid"] :is(body,#appRoot) input[type="checkbox"]:not(.settings-toggle-control,[role="switch"]):disabled {
+    background:var(--mat-field)!important;
+    border-color:var(--line)!important;
+    box-shadow:none;
+    opacity:.62;
+  }
+  html[data-theme-style="liquid"] :is(body,#appRoot) input[type="checkbox"]:not(.settings-toggle-control,[role="switch"]):enabled:is(:hover,label:hover input) {
+    box-shadow:var(--tile-shadow),0 0 0 2px var(--mat-action-bg);
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme-style="liquid"]:not(.reduce-motion) input[type="checkbox"]:not(.settings-toggle-control,[role="switch"])::before {
+    transition:opacity 140ms ease,transform 200ms var(--motion-ease);
+  }
+}
+
+/* Quiet two-tone headers. Keep real instance covers and account artwork. */
+html[data-theme-style="liquid"] #appRoot :is(
+  #viewStore > .library-hero,#viewTasks > .library-hero,#viewSettings > .library-hero,
+  #viewOnline > .online-hero,#viewJava > .java-hero,#viewResource > .resource-hero,
+  #homeOverview .home-featured.resource-hero
+) {
+  background:var(--mat-hero)!important;
+  background-origin:border-box!important;
+  background-repeat:no-repeat!important;
+  border-color:var(--mat-edge)!important;
+  border-radius:var(--pel-ui-radius-large)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+/* The shared gradient provides the lighting without the classic green spot. */
+html[data-theme-style="liquid"] #appRoot .resource-hero::after,
+html[data-theme-style="liquid"] :is(#viewStore,#viewTasks,#viewSettings,#viewOnline) > .library-hero::after {
+  content:none;
+}
+html[data-theme-style="liquid"] #appRoot .account-hero {
+  background-image:var(--mat-photo-wash),url("assets/account-hero.png")!important;
+  background-origin:border-box!important;
+  background-repeat:no-repeat!important;
+  border-color:var(--mat-edge)!important;
+  border-radius:var(--pel-ui-radius-large)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-hero,.resource-hero,.java-hero,.account-hero) h1 {
+  color:var(--ink)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-hero,.resource-hero,.java-hero,.account-hero) p {
+  color:var(--muted)!important;
+}
+html[data-theme-style="liquid"] #appRoot :is(.library-hero,.resource-hero,.java-hero,.account-hero) .eyebrow {
+  color:var(--accent)!important;
+}
+html[data-theme-style="liquid"] #homeDetail .library-hero {
+  border-radius:22px 22px 0 0!important;
+  border-color:var(--mat-edge)!important;
+}
+html[data-theme-style="liquid"] #appRoot #homeDetail .launch-strip {
+  border-radius:0 0 22px 22px!important;
+}
+html[data-theme-style="liquid"] #appRoot #homeOverview .home-featured:not(.resource-hero) {
+  border-radius:22px!important;
+  border-color:var(--mat-edge)!important;
+  box-shadow:var(--hero-shadow)!important;
+}
+html[data-theme-style="liquid"] #homeOverview .home-featured-shade {
+  border-radius:inherit;
+  box-shadow:var(--mat-cover-rim);
+  background:linear-gradient(95deg,#071a30bd,#0c203655 57%,transparent 89%),
+    linear-gradient(0deg,#05122166,transparent 32%)!important;
+}
+html[data-theme-style="liquid"] #homeOverview .home-featured:not(.resource-hero)
+  :is(.home-featured-arrow,.home-featured-badge) {
+  background:#0d223775!important;
+  color:white!important;
+  backdrop-filter:var(--mat-frost)!important;
+  box-shadow:var(--mat-cover-control)!important;
+}
+html[data-theme-style="liquid"] #homeOverview .home-featured:not(.resource-hero) .home-featured-badge {
+  background:#005346cf!important;
+}
+html[data-theme-style="liquid"] #homeOverview .home-featured:not(.resource-hero) .home-featured-arrow:hover {
+  background:#08192cd9!important;
+}
+html[data-theme-style="liquid"] #appRoot #homeOverview :is(.hardware-tile,.home-game-card),
+html[data-theme-style="liquid"] #appRoot :is(.theme-option,.java-scan-row:not(.selected),.task-history-row:not(.warning),.manage-card) {
+  background:var(--mat-tile)!important;
+  border-color:var(--tile-edge)!important;
+  box-shadow:var(--tile-shadow)!important;
+  border-radius:14px!important;
+}
+html[data-theme-style="liquid"] #appRoot #homeOverview .home-game-card:hover,
+html[data-theme-style="liquid"] #appRoot :is(.theme-option,.manage-card):hover {
+  background:var(--mat-hover)!important;
+  border-color:var(--mat-accent-line)!important;
+  box-shadow:var(--mat-lift)!important;
+}
+/* Keep the tile shadow stable inside the scrolling Java list. */
+@media (hover:hover) and (pointer:fine) {
+  html[data-theme-style="liquid"] #appRoot .java-scan-row:not(.selected):hover {
+    background-color:var(--mat-hover)!important;
+    border-color:var(--mat-accent-line)!important;
+  }
+}
+html[data-theme-style="liquid"] #homeOverview .home-game-poster,
+html[data-theme-style="liquid"] #homeOverview .home-game-poster > * {
+  border-radius:13px!important;
+}
+html[data-theme-style="liquid"] #appRoot #homeOverview :is(.home-game-poster,.home-music-cover,.home-music-play),
+html[data-theme-style="liquid"] #appRoot #libraryList .lib-cover {
+  box-shadow:var(--poster-shadow)!important;
+}
+html[data-theme-style="liquid"] #appRoot #viewSettings .theme-option.active {
+  background:var(--mat-selected)!important;
+  border-color:var(--mat-accent-line)!important;
+  box-shadow:inset 0 0 0 1px var(--mat-accent-line)!important;
+}
+html[data-theme-style="liquid"] #appRoot #viewSettings .theme-option.active b { color:var(--accent)!important; }
+html[data-theme-style="liquid"] #appRoot :is(
+  .home-featured-action,.btn.primary:not(.danger,.mod-icon-action),.resource-install,.account-row-login:not(.current)
+):enabled:not([aria-disabled="true"]):not(.disabled) {
+  box-shadow:var(--mat-polish),0 2px 5px #10365212!important;
+}
+
+/* Share the launch glass with primary actions, including dialogs outside #appRoot.
+   Opaque fills match the rendered panel beneath the sheen. Over artwork
+   the wash simulates the darker cover instead of whitening the label area. */
+html[data-theme-style="liquid"] .btn.primary { backdrop-filter:none!important; }
+@media (prefers-reduced-transparency:reduce) {
+  html[data-theme-style="liquid"][data-theme="light"] {
+    --mat-action-bg:#c5ece2;
+    --mat-action-hover:#b3e8d9;
+    --mat-action-pressed:#9edecd;
+    --mat-action-wash:#244b5238;
+    --mat-quiet-bg:#eaf2f2;
+    --mat-quiet-hover:#f5fafa;
+    --mat-quiet-pressed:#d9e7e7;
+  }
+}
+@media not ((prefers-contrast: more) or (forced-colors: active)) {
+  html[data-theme-style="liquid"] :is(button,.skin-file-btn):hover { --mat-action-fill:var(--mat-action-hover); }
+  html[data-theme-style="liquid"] :is(button,.skin-file-btn):is(:active,[data-pressed="true"]):not(.starting) {
+    --mat-action-fill:var(--mat-action-pressed);
+  }
+  /* Draw the rim inside borderless buttons without changing their hit boxes. */
+  html[data-theme-style="liquid"] :is(
+    .resource-install,.home-featured-action,#homeMusicPlay
+  ) {
+    --mat-action-inset:inset 0 0 0 1px var(--mat-action-edge),var(--mat-action-shadow);
+  }
+  /* Only artwork needs a tinted backing to keep the label legible. */
+  html[data-theme-style="liquid"] :is(.home-featured:not(.resource-hero) .home-featured-action,.bedrock-hero .bedrock-primary) {
+    --mat-action-photo:var(--mat-action-sheen),linear-gradient(var(--mat-action-wash),var(--mat-action-wash));
+  }
+  html[data-theme-style="liquid"] :is(
+    .btn.primary,.resource-install,.account-row-login:not(.current),.home-featured-action,
+    #homeOverview #homeMusicPlay,.loader-addon-options button[aria-pressed="true"]
+  ):enabled:not(.danger,.mod-icon-action,.disabled,[aria-disabled="true"]) {
+    background-color:var(--mat-action-fill,var(--mat-action-bg))!important;
+    background-image:var(--mat-action-photo,var(--mat-action-sheen))!important;
+    background-origin:border-box!important;
+    background-repeat:no-repeat!important;
+    backdrop-filter:var(--mat-frost)!important;
+    color:var(--mat-action-ink)!important;
+    border-color:var(--mat-action-edge)!important;
+    box-shadow:var(--mat-action-inset,var(--mat-action-shadow))!important;
+  }
+
+  /* One surface for secondary actions, including dynamically built dialogs.
+     Keep text links, menu/list rows, navigation and bare mod icons unpainted.
+     The parent supplies the frost; no filter or extra layer per button. */
+  html[data-theme-style="liquid"] body :is(button:enabled,.skin-file-btn:has(~ input:enabled)):is(
+    .btn:not(.primary,.ghost),.wide-action,.skin-file-btn,.queue-cancel,
+    #homeInstallGame,.home-playlist-refresh,.library-head-actions .lib-refresh,
+    .account-skin-entry,.wiz-inline-action,.mod-cart-continue,.version-folder-row,.online-mod-link,
+    .bedrock-icon-button,.bedrock-download-row button,
+    .resource-favorite-toggle,.resource-modal-favorite,.resource-link-btn,
+    .resource-dependency-retry,.server-resource-open,.browser-toolbar .btn.ghost,
+    .resource-modal-close,.modconfig-scan-close,#skinClose,#wizClose,
+    .account-row-menu-btn,.storage-more-button,
+    .chip,.resource-version-chip,.account-tab,.loader-addon-options button[aria-pressed="false"],
+    .skin-variant-picker button.selected,.profile-tabs button[aria-selected="true"],
+    .mod-cart-mode button[aria-pressed="true"]
+  ):not(.mod-icon-action):not(.disabled):not([aria-disabled="true"]) {
+    --mat-action-hover:var(--mat-quiet-hover);
+    --mat-action-pressed:var(--mat-quiet-pressed);
+    --press-color:var(--mat-action-pressed);
+    background-color:var(--mat-action-fill,var(--mat-quiet-bg))!important;
+    background-image:var(--mat-quiet-sheen)!important;
+    background-origin:border-box!important;
+    background-repeat:no-repeat!important;
+    backdrop-filter:none!important;
+    border-radius:var(--mat-quiet-radius,999px)!important;
+    border-color:var(--mat-quiet-edge)!important;
+    box-shadow:var(--mat-quiet-shadow)!important;
+    color:var(--mat-quiet-ink,var(--muted))!important;
+  }
+
+  html[data-theme-style="liquid"] :is(.iconbtn,.resource-modal-close,.modconfig-scan-close) {
+    --mat-quiet-ink:var(--ink);
+  }
+  /* Multi-line actions retain their tile shape and clear space for long paths. */
+  html[data-theme-style="liquid"] :is(.version-folder-row,.online-mod-link) {
+    --mat-quiet-radius:12px;
+    --mat-quiet-ink:var(--ink);
+    --mat-quiet-shadow:var(--tile-shadow);
+  }
+  html[data-theme-style="liquid"] .skin-file-btn:has(~ input:disabled) {
+    background:var(--button-disabled-bg)!important;
+    color:var(--button-disabled-fg)!important;
+    cursor:default;
+    opacity:.65;
+  }
+  /* A destructive action keeps its warning colour even in the neutral family. */
+  html[data-theme-style="liquid"] :is(.btn.danger,.wide-action.danger,.queue-cancel) {
+    --mat-quiet-bg:var(--button-danger-bg);
+    --mat-quiet-hover:var(--button-danger-hover);
+    --mat-quiet-pressed:color-mix(in srgb,var(--button-danger-hover) 86%,var(--button-danger-fg));
+    --mat-quiet-ink:var(--button-danger-fg);
+    --mat-quiet-edge:color-mix(in srgb,var(--button-danger-fg) 20%,transparent);
+  }
+
+  /* On cover art a translucent white button cannot rely on a pale panel underneath. */
+  html[data-theme-style="liquid"] .bedrock-hero :is(.bedrock-download-row button,.bedrock-cancel) {
+    --mat-quiet-bg:var(--mat-solid);
+    --mat-quiet-hover:var(--mat-selected);
+  }
+
+  /* A segmented control has one moving/selected lens, not a pill per label. */
+  html[data-theme-style="liquid"] :is(.profile-tabs,.mod-cart-mode,.skin-variant-picker) {
+    border-radius:999px;
+    background:var(--mat-field);
+    box-shadow:inset 0 0 0 1px var(--line);
+  }
+  html[data-theme-style="liquid"] :is(.profile-tabs,.mod-cart-mode,.skin-variant-picker) button {
+    border-radius:999px;
+    color:var(--muted);
+    --mat-quiet-ink:var(--accent);
+  }
+  html[data-theme-style="liquid"] #appRoot .resource-category.active {
+    background:var(--mat-lens) border-box no-repeat!important;
+    border-radius:999px;
+    box-shadow:var(--mat-polish)!important;
+  }
+  html[data-theme-style="liquid"] body button:is(
+    .resource-favorite-toggle,.resource-modal-favorite,.resource-cart-add,[data-favorite-cart]
+  ):is([aria-pressed="true"],[data-in-cart="true"]),
+  html[data-theme-style="liquid"] :is(.chip.active,.resource-version-chip.active,.account-tab.active,.home-playlist-refresh.is-cached,
+    .account-row-menu-btn.menu-open,.storage-more-button[aria-expanded="true"]) {
+    --mat-quiet-bg:var(--mat-action-bg);
+    --mat-quiet-hover:var(--mat-selected);
+    --mat-quiet-edge:var(--mat-action-edge);
+    --mat-quiet-shadow:var(--mat-action-shadow);
+    --mat-quiet-sheen:var(--mat-action-sheen);
+    --mat-quiet-ink:var(--mat-action-ink);
+  }
+}
+
+@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or (forced-colors: active)) {
+  /* Paint inside the native 24px seek target. Keep the thumb visible at rest. */
+  html[data-theme-style="liquid"] #homeMusicSeek::-webkit-slider-runnable-track {
+    height:6px;
+    background:var(--mat-seek-fill) left center / var(--music-progress,0%) 100% no-repeat,var(--mat-seek-rail);
+    box-shadow:inset 0 1px 1px #042b2510,0 1px 0 var(--mat-edge);
+  }
+  html[data-theme-style="liquid"] #homeMusicSeek::-webkit-slider-thumb {
+    width:12px;
+    height:12px;
+    margin-top:-3px;
+    opacity:1;
+    background:var(--mat-seek-knob);
+    box-shadow:var(--mat-seek-shadow);
+  }
+  html[data-theme-style="liquid"] #homeMusicSeek:is(:hover,:active)::-webkit-slider-thumb {
+    transform:scale(1.16);
+  }
+}
+
+/* Floating sheets, pickers and menus must stay readable over any cover art. */
+html[data-theme-style="liquid"] #appRoot .modal.glass,
+html[data-theme-style="liquid"] body :is(
+  .startup-card,.modal.glass,.wiz,.skin-panel,.mod-cart-panel,.mod-favorites-panel,
+  .modpack-import-dialog,.resource-modal,.resource-target-modal,.modpack-drop-card,.toast,
+  .cs-menu,.wiz-select-menu,.account-menu,.storage-directory-menu,.library-action-menu,.home-music-volume-panel
+) {
+  color:var(--ink)!important;
+  background:var(--mat-sheen) border-box no-repeat var(--mat-sheet)!important;
+  backdrop-filter:var(--mat-blur)!important;
+  border-color:var(--mat-edge)!important;
+  box-shadow:var(--mat-polish),var(--mat-float)!important;
+}
+html[data-theme-style="liquid"] body :is(
+  .modalback,.skinback,.resource-modalback,.resource-targetback,.mod-cart-back,.modpack-import-back,.wizback
+) {
+  background:var(--mat-backdrop)!important;
+}
+html[data-theme-style="liquid"] body :is(.cs-menu,.wiz-select-menu,.account-menu,.storage-directory-menu,.library-action-menu) {
+  --picker-muted:var(--muted);
+  --picker-tint:var(--mat-selected);
+  --picker-accent:var(--accent);
+  --picker-hover:var(--mat-field);
+}
+/* Dialog ink is local to each sheet. In Crystal the page may use white text
+   while these sheets still have a pale backing and require dark labels. */
+html[data-theme-style="liquid"] :is(
+  #skinTitle,.skin-cape-head,.skin-cape-head b,.skin-library-item,.skin-cape,
+  #contentMoveTitle,#contentMoveList .resource-target-option,.modpack-import-meta b
+) { color:var(--ink); }
+html[data-theme-style="liquid"] :is(
+  .skin-file,.skin-cape-head small,#skinStatus:not(.pending,.error),
+  #contentMoveList small,#contentMoveList .resource-target-empty,
+  .modpack-import-title p,.modpack-import-meta small,.modpack-import-name,.modpack-drop-card small
+) { color:var(--muted); }
+html[data-theme-style="liquid"] :is(.modpack-import-icon,.modpack-drop-icon) {
+  background:var(--mat-field);
+  color:var(--ink);
+}
+html[data-theme-style="liquid"] :is(
+  #modpackImportName,#loaderNewName,.modpack-import-name :is(select,.cs-trigger),
+  .skin-field :is(select,.cs-trigger),#wiz .wiz-search input,#wiz .wiz-field input
+) {
+  background:var(--mat-field)!important;
+  border-color:var(--line)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+}
+html[data-theme-style="liquid"] :is(#modpackImportName,#loaderNewName,#wiz input)::placeholder {
+  color:var(--muted);
+  opacity:1;
+}
+html[data-theme-style="liquid"] :is(
+  #modpackImportName,#loaderNewName,.modpack-import-name .cs-trigger,.skin-field .cs-trigger,
+  #wiz .wiz-search input,#wiz .wiz-field input
+):focus-visible {
+  outline:2px solid var(--mat-focus);
+  outline-offset:2px;
+}
+html[data-theme-style="liquid"] .error-notice-dialog {
+  --notice-bg:var(--mat-solid);
+  --notice-ink:var(--ink);
+  --notice-copy:var(--muted);
+  --notice-muted:var(--muted);
+  --notice-panel:var(--mat-field);
+  --notice-line:var(--line);
+  --notice-link:var(--crystal-link,var(--ink));
+}
+html[data-theme-style="liquid"] #wiz :is(
+  #wizTitle,.wiz-item,.wiz-item b,.wiz-card b,.wiz-addon-row b,.wiz-addon-combo,
+  .wiz-select-trigger,.wiz-candidate-item,.wiz-mod b
+) { color:var(--ink); }
+html[data-theme-style="liquid"] #wiz :is(
+  #wizSub,#wizStatus:not(.error),.wiz-step:not(.active),.wiz-hint,.wiz-item small,
+  .wiz-card p,.wiz-addon-row small,.wiz-addon-pick>span,.wiz-addon-combo span,.wiz-select-trigger i,
+  .wiz-candidate-item small,.wiz-field label,.wiz-mod small
+) {
+  color:var(--muted)!important;
+}
+html[data-theme-style="liquid"] #wiz :is(.wiz-step.active,.wiz-item.active) {
+  color:var(--accent)!important;
+  border-color:var(--mat-accent-line)!important;
+}
+html[data-theme-style="liquid"] #wiz .wiz-item.active { background:var(--mat-selected)!important; }
+html[data-theme-style="liquid"] #wiz .wiz-item:not(.active,:hover) {
+  background:var(--mat-tile)!important;
+  border-color:var(--line)!important;
+}
+
+/* A single backdrop pass: move tint onto the optical plate, never above text.
+   Sticky navigation and carousel arrows already establish stacking contexts. */
+html[data-theme-style="liquid"] #appRoot .topbar:has(> .island-optics),
+html[data-theme-style="liquid"] #appRoot #homeOverview .home-featured-arrow:has(> .island-optics) {
+  background:transparent!important;
+  backdrop-filter:none!important;
+}
+/* A scrolling dialog reserves a native scrollbar gutter. Keep its continuous
+   tint on the dialog itself; the inner lens mustn't paint a second border. */
+html[data-theme-style="liquid"] #modalback > .modal.glass:has(> .island-optics) {
+  contain:layout;
+  backdrop-filter:none!important;
+}
+.island-optics {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+}
+.island-optics::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:var(--mat-sheen) border-box no-repeat var(--mat-bar);
+}
+.topbar > .island-optics::after { box-shadow:var(--mat-optics-rim); }
+/* Wide surfaces already have CSS rims. Avoid painting the two rotating
+   diagonal-sized gradient disks and SVG masks on top of the lens. */
+:is(.topbar,.modal) > .island-optics > :is(.ql-rim,.ql-sheen) { display:none; }
+.modal > .island-optics::after { content:none; }
+.home-featured-arrow > .island-optics::after { background:#0d223775; }
+.home-featured-arrow:hover > .island-optics::after { background:#08192cd9; }
+
+/* Stop square corners of the scrolling poster peeking past the sticky bar. */
+html[data-theme-style="liquid"] #appRoot .topbar::before {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  inset:-1px -1px auto;
+  height:26px;
+  background:
+    radial-gradient(circle at 25px 25px, transparent 22.5px, var(--mat-corner) 23.5px, var(--mat-canvas) 24px) left top/25px 25px no-repeat,
+    radial-gradient(circle at 0 25px, transparent 22.5px, var(--mat-corner) 23.5px, var(--mat-canvas) 24px) right top/25px 25px no-repeat;
+}
+
+/* Desktop Crystal keeps the bounded glass surfaces while resizing. */
+html:root[data-theme-style="liquid"]:is([data-pel-window-resizing="true"]:not([data-crystal-glass="desktop"]),.render-paused) {
+  --mat-blur:none;
+  --mat-frost:none;
+  --mat-lift:none;
+  --hero-shadow:none;
+  --poster-shadow:none;
+  --tile-shadow:none;
+}
+/* Inline disclosures share the page's existing frost. The inset reflection
+   travels with the fold; unlike a second blur it cannot sample moving text. */
+@media not ((prefers-reduced-transparency:reduce) or (prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-family="liquid"] {
+    --fold-glass:linear-gradient(145deg,#ffffff85,#f5fffb33 56%,#bfeadf36);
+    --fold-rim:inset 0 1px 0 #ffffffa6,inset 0 -1px 0 #1c716512;
+    --fold-item:#f7fffc42;
+  }
+  html[data-theme-family="liquid"][data-theme="dark"] {
+    --fold-glass:linear-gradient(145deg,#9ce7e719,#172b3338 58%,#92e2df0c);
+    --fold-rim:inset 0 1px 0 #9ce7e724,inset 0 -1px 0 #030f1626;
+    --fold-item:#a4e7df0d;
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) #appRoot :is(
+    .library-version-items,.home-playlist-body,.home-update-diagnostics,.launcher-release-notes,
+    .server-card-full > div,.news-original-body,.settings-java-details,.mod-batch-tools,
+    .online-guide-card,#queueIdle .queue-box,.task-log,.launcher-log-preview
+  ) {
+    background:var(--fold-glass)!important;
+    box-shadow:var(--fold-rim)!important;
+    border-color:var(--tile-edge);
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) :is(
+    .download-settings-details,.mem-optimize-details,.settings-detail-disclosure,.export-advanced,
+    .player-data-advanced,.player-data-inventory,.bedrock-diagnostic-details,
+    .storage-launcher-import-details,.mod-cart-conflict,.feedback-attachments
+  )::details-content {
+    background:var(--fold-glass);
+    box-shadow:var(--fold-rim);
+    border-radius:12px;
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) :is(
+    .news-original-body,.settings-java-details
+  ) { border-radius:12px; }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) #mapPreview .map-gallery-nav {
+    background:var(--fold-glass);
+    box-shadow:var(--fold-rim);
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) #appRoot .settings-java-item {
+    background:var(--fold-item);
+    border-color:var(--line);
+    box-shadow:none;
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) #viewTasks .task-history-row.warning {
+    background:var(--fold-glass) #d7992921;
+    border-color:#be84374d;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    html:is([data-theme-family="liquid"],[data-crystal-glass]) :is(
+      .download-settings-details,.mem-optimize-details,.settings-detail-disclosure,.storage-launcher-import-details
+    ) > summary:hover {
+      background-color:color-mix(in srgb,var(--ink) 7%,transparent);
+    }
+  }
+  html:is([data-theme-family="liquid"],[data-crystal-glass]) details:not(.mod-cart-help,.bedrock-content-menu) > summary:focus-visible {
+    outline:2px solid var(--mat-focus);
+    outline-offset:2px;
+  }
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  html:root[data-theme-style="liquid"][data-theme] {
+    --mat-blur:none;
+    --mat-frost:none;
+    --mat-pane:var(--mat-solid);
+    --mat-bar:var(--mat-solid);
+    --mat-rail:var(--mat-solid);
+    --mat-sheet:var(--mat-solid);
+    --mat-sheen:none;
+    --mat-edge:var(--line);
+  }
+  html[data-theme-style="liquid"] body :is(
+    .modalback,.skinback,.resource-modalback,.resource-targetback,.mod-cart-back,.modpack-import-back,.wizback
+  ) { backdrop-filter:none!important; }
+}
+@media (forced-colors:active) {
+  html[data-theme-style="liquid"] #appRoot :is(.steam-tab,.theme-option,.instance-tab,.library-item).active {
+    outline:2px solid Highlight!important;
+    outline-offset:-3px!important;
+  }
+}

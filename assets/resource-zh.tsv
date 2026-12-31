@@ -1,0 +1,399 @@
+# PEL 简体中文离线目录 v1 · 项目标识来源：Modrinth、CurseForge；名称及简述由 PEL 整理，不代表官方译文。
+# 平台	项目 ID	参考 slug（不用于匹配）	中文名	可选中文简介
+Modrinth	P7dR8mSH	fabric-api	Fabric 接口库	为 Fabric 模组提供通用接口和兼容支持。
+Modrinth	AANobbMI	sodium	钠	替换原版渲染引擎，提高帧率并减少卡顿。
+CurseForge	227639	the-twilight-forest	暮色森林	穿过传送门，探索暮色森林中的迷宫、古堡和地牢，挑战各地的首领。
+Modrinth	eDeSn4Ds	the-twilight-forest-dungeons-villages	暮色森林：地牢与村庄	为暮色森林添加村庄和地牢等新内容。
+Modrinth	1XoXkBdT	the-twilight-forest-unofficial	暮色森林：非官方移植版	将暮色森林移植到 Fabric 的非官方版本。
+Modrinth	hRxKc8ZK	twilight-forest-cave-fix	暮色森林：洞穴修复	修复暮色森林中洞穴在水域下方生成时被截断的问题。
+Modrinth	YL57xq9U	iris	Iris 光影	加载光影包，可与钠配合使用。
+Modrinth	NNAgCjsB	entityculling	实体剔除	跳过被遮挡的实体和方块实体，减少渲染开销。
+Modrinth	9s6osm5g	cloth-config	Cloth 配置库	为其他模组提供图形化配置界面。
+Modrinth	uXXizFIs	ferrite-core	铁氧体核心	优化游戏数据的存储方式，减少内存占用。
+Modrinth	mOgUt4GM	modmenu	模组菜单	在游戏内查看已安装的模组及其配置入口。
+Modrinth	gvQqBUqZ	lithium	锂	优化游戏逻辑，同时适用于单人游戏和服务器。
+Modrinth	5ZwdcRci	immediatelyfast	即时渲染优化	加速即时模式渲染，降低界面等内容的绘制开销。
+Modrinth	1eAoo2KR	yacl	YACL 配置库	为模组开发者提供配置界面构建工具。
+Modrinth	Ha28R6CL	fabric-language-kotlin	Fabric Kotlin 语言支持	为使用 Kotlin 编写的 Fabric 模组提供运行支持。
+Modrinth	1bokaNcj	xaeros-minimap	Xaero 小地图	在屏幕角落显示附近地形、玩家和生物。
+Modrinth	BVzZfTc1	entitytexturefeatures	实体纹理特性	支持资源包为实体添加发光、随机和自定义纹理。
+Modrinth	OhduvhIc	veinminer	连锁采矿	开采一个方块即可连带开采相连的同类方块。
+Modrinth	lhGA9TYQ	architectury-api	Architectury 跨平台接口	为跨加载器模组提供统一的开发接口。
+Modrinth	PtjYWJkn	sodium-extra	钠扩展	为钠补充更多画面和性能选项。
+Modrinth	4I1XuqiY	entity-model-features	实体模型特性	支持资源包中的 OptiFine 格式自定义实体模型。
+Modrinth	NcUtCpym	xaeros-world-map	Xaero 世界地图	在全屏地图上查看已经探索过的区域。
+Modrinth	EsAfCjCV	appleskin	苹果皮	在界面上显示食物恢复量和饱和度等信息。
+Modrinth	MPCX6s5C	not-enough-animations	更多玩家动画	让第三人称下的玩家也能展示多种第一人称动作。
+Modrinth	Bh37bMuy	reeses-sodium-options	Reese 的钠选项	为钠提供另一套视频设置界面。
+Modrinth	u6dRKJwZ	jei	JEI 物品管理器	在游戏中查询物品、合成配方及用途。
+Modrinth	zV5r3pPn	3dskinlayers	立体皮肤层	以立体模型显示玩家皮肤的外层细节。
+Modrinth	dxa0Bm8m	veinminer-client	连锁采矿快捷键	为连锁采矿添加快捷键和动态准星。
+Modrinth	nmDcB62a	modernfix	现代化修复	优化游戏性能、降低内存消耗并修复多种问题。
+Modrinth	1IjD5062	continuity	连续性	支持资源包中的连接纹理效果。
+Modrinth	8BmcQJ2H	geckolib	GeckoLib 动画库	为实体、方块、物品和盔甲等提供三维动画支持。
+Modrinth	eXts2L7r	placeholder-api	文本占位符接口	为模组提供文本处理和占位符功能。
+Modrinth	9eGKb6K1	simple-voice-chat	简易语音聊天	在游戏内与其他玩家进行语音交流。
+Modrinth	51shyZVL	moreculling	更多剔除	优化多种不可见内容的剔除方式，减少不必要的渲染。
+Modrinth	nvQzSEkH	jade	玉	在屏幕上显示准星所指方块或实体的信息。
+Modrinth	w7ThoJFB	zoomify	Zoomify 缩放	提供可自定义的视野缩放功能。
+Modrinth	LQ3K71Q1	dynamic-fps	动态帧率	在游戏闲置或处于后台时降低资源占用。
+Modrinth	ohNO6lps	forge-config-api-port	Forge 配置接口移植	让其他加载器上的模组使用 Forge 和 NeoForge 配置系统。
+Modrinth	e0M1UDsY	collective	Collective 共享库	为 Serilum 的多个模组提供通用功能。
+Modrinth	Wq5SjeWM	fancymenu	精美菜单	自定义游戏菜单的布局和外观。
+Modrinth	QAGBst4M	puzzles-lib	Puzzles 前置库	为依赖 Puzzles Lib 的模组提供通用功能。
+Modrinth	J81TRJWm	konkrete	Konkrete 前置库	为依赖 Konkrete 的模组提供基础功能。
+Modrinth	aC3cM3Vq	mouse-tweaks	鼠标手势	通过鼠标拖动、滚轮等操作快速整理物品。
+Modrinth	MBAkmtvl	balm	Balm 跨平台库	为支持多种加载器的模组提供统一接口。
+Modrinth	1KVo5zza	fabulously-optimized	精致优化	兼顾画面表现、运行流畅度和原版操作体验。
+Modrinth	l9m9tuPN	zombie-invade-100-days	僵尸入侵 100 天	在僵尸入侵中挑战百日生存。
+Modrinth	5FFgwNNP	cobblemon-fabric	方块宝可梦官方整合包（Fabric）	面向 Fabric 的 Cobblemon 官方整合包。
+Modrinth	Jkb29YJU	cobbleverse	COBBLEVERSE 宝可梦冒险	以方块宝可梦为核心展开收集和冒险。
+Modrinth	shFhR8Vx	better-mc-fabric-bmc2	更好的 MC（Fabric BMC2）	基于 Fabric 扩展原版生存与探索体验。
+Modrinth	ch7UHY2J	sodiumplus	钠增强整合包	以客户端性能优化为主，附带实用调整。
+Modrinth	1ocGzRHv	vanilla-perfected	完善原版	组合多种原版增强模组和资源包。
+Modrinth	vwgtbO0y	the-pixelmon-modpack	像素精灵宝可梦整合包	预先配置好 Pixelmon 游玩所需的内容。
+Modrinth	4BV47HRn	better-mc-forge-bmc4	更好的 MC（Forge BMC4）	基于 Forge 的原版增强生存整合包。
+Modrinth	EGs3lC8D	prominence-2-fabric	Prominence II：哈斯图尔纪元	包含自定义剧情和角色成长系统的角色扮演整合包。
+Modrinth	e0oMrxjp	skyblock-enhanced	Hypixel 空岛增强	为 Hypixel 空岛玩法整合客户端工具。
+Modrinth	8yKzGJOG	slimes-adventure	史莱姆冒险	以转生史莱姆的世界为主题展开冒险。
+Modrinth	KRCZSt8F	cave-horror-project-modpack	洞穴恐怖计划 1	以洞穴探索和恐怖生存为主题的 Forge 整合包。
+Modrinth	bHUKuhiA	optifabric-modpack	OptiFabric 优化整合包	提供替代 OptiFine 的画面和性能功能。
+Modrinth	nJ2Rn3SV	fps	帧率优化整合包	用精简的模组组合改善游戏性能。
+Modrinth	C9FChyZ3	cobblemondelta	方块宝可梦 Delta	加入便捷功能和性能优化的宝可梦整合包。
+Modrinth	ICQPO4fX	fresh-smooth	生动流畅	通过动画和画面调整让游戏动作更加自然。
+Modrinth	t1tOiUHZ	create_plus	机械动力增强	结合机械动力与原版增强玩法，兼顾性能优化。
+Modrinth	MNW3LUwK	remarkably	卓越优化	以提升帧率和降低硬件负担为目标。
+Modrinth	i4XHCd7Q	aged	中世纪生存	以写实风格和阶段成长为特色的 Fabric 整合包。
+Modrinth	1Fv3GHYS	rso	红石生电优化	面向红石玩家的轻量性能优化整合包。
+Modrinth	fgUCZ5nU	pokemon-elysium	宝可梦乐土	为 Pokémon Elysium 服务器打造的整合包。
+Modrinth	KmiWHzQ4	skyblocker-modpack	Skyblocker 空岛整合包	整合 Hypixel 空岛常用的客户端辅助功能。
+Modrinth	X2bWRWhV	ardacraft	ArdaCraft 中土世界	用于魔戒主题的 ArdaCraft 服务器。
+Modrinth	oVn5uNcU	hoplite-for-lunar-client	Lunar 客户端 Hoplite 整合包	为 Hoplite 玩法挑选的客户端模组组合。
+Modrinth	MdznSbKA	landscapes-reimagined-genesis	重塑景观：起源	在 Terralith 等模组生成的地形中探索冒险。
+Modrinth	7zBMp9RO	realisticcraft	写实世界	以更逼真的游戏环境为主的整合包。
+Modrinth	KHwMgdkE	backroomsff	后室：失落录像	在游戏中探索后室风格的诡异空间。
+Modrinth	HghLSUi5	brasil-cobblemon-mobile	巴西方块宝可梦（移动版）	面向移动端优化，提供巴西葡萄牙语内容。
+Modrinth	yiYYuulE	distant-horizons-iris-shaders	遥远的地平线与 Iris 光影	整合超远视距渲染和 Iris 光影加载功能。
+Modrinth	Mo0nlQxI	svc-for-lunar-client	Lunar 客户端语音整合包	方便好友联机语音交流的轻量整合包。
+Modrinth	6HvKwSky	homestead	家园	在精心布置的世界中完成任务并经营家园。
+Modrinth	uPkIzDYf	the-horrors-in-the-fog	雾中恐惧	以迷雾和惊悚氛围为主题的恐怖整合包。
+Modrinth	ougHSXcz	parasites-reloaded	寄生虫：重载	在寄生生物横行的核灾后世界中求生。
+Modrinth	BHtwz1lb	optifine-for-fabric	Fabric 版 OptiFine 功能整合	使用 Fabric 模组组合实现类似 OptiFine 的功能。
+Modrinth	8fxQRGcg	spunky-boost	Spunky 性能增强	面向 PojavLauncher 的性能优化整合包。
+Modrinth	aOOJ2mte	optimized-fps	帧率优化（Forge 系）	汇集 Forge 和 NeoForge 环境下的性能优化模组。
+Modrinth	7ude6Ebx	jornadas-cobblemon	Jornadas 方块宝可梦	Jornadas Cobblemon 服务器的官方整合包。
+Modrinth	5rDdTb9b	dwellers-modpack	潜伏者	加入多种潜伏生物和 Herobrine 的恐怖整合包。
+Modrinth	mHMxXbIu	cobblemon-neoforge	方块宝可梦官方整合包（NeoForge）	面向 NeoForge 的 Cobblemon 官方整合包。
+Modrinth	50dA9Sha	fresh-animations	生动动画	让生物动作更接近游戏宣传片中的表现。
+Modrinth	yfDziwn1	translations-for-sodium	钠多语言翻译	为钠提供非官方本地化文本。
+Modrinth	uvpymuxq	better-leaves	更好的树叶	让树冠更加蓬松自然。
+Modrinth	tN4E9NfV	chat-reporting-helper	聊天举报说明	调整游戏文字，帮助玩家理解举报功能。
+Modrinth	RRxvWKNC	low-on-fire	低火焰显示	降低着火时遮挡屏幕的火焰高度。
+Modrinth	slufHzC2	tras-fresh-player	生动动作	借助实体模型特性为玩家添加动作。
+Modrinth	dspVZXKP	fast-better-grass	快速草方块侧面优化	将草方块等方块的顶部纹理延伸到侧面。
+Modrinth	ItHr72Fy	fullbright-ub	全亮度 UB	为原版、钠和 OptiFine 提供高亮显示。
+Modrinth	YAVTU8mK	fresh-animations-extensions	生动动画扩展	汇集生动动画的多款官方扩展包。
+Modrinth	2YyNMled	dramatic-skys	壮丽天空	替换天空纹理，增强天空的层次感。
+Modrinth	gfiYlQU0	cobblemon-interface	方块宝可梦界面	替换界面纹理和音效，呈现宝可梦风格。
+Modrinth	oL18adaQ	new-glowing-ores	新发光矿石	让矿石在昏暗处更容易辨认。
+Modrinth	6SLU7tS5	default-dark-mode	原版深色模式	将 Java 版的游戏界面改为深色主题。
+Modrinth	UGEVQ6t9	fancy-crops	精美作物	重绘农作物外观，兼顾模组兼容性。
+Modrinth	Va3BanZa	e19_cobblemon_minimap_icons	E19 方块宝可梦地图图标	在 Xaero 小地图中显示宝可梦图标。
+Modrinth	1jZGHJ05	low-fire-pack	低火焰	降低第一人称着火特效，改善视野。
+Modrinth	A32gwfe8	glowing-glints	附魔轮廓	为可附魔工具添加轮廓线。
+Modrinth	rox3U8B6	bare-bones	极简材质	采用接近游戏宣传片的简洁色块风格。
+Modrinth	d1nRD7RG	programmer-art-fix	程序员美术修复	修补经典程序员美术纹理。
+Modrinth	r4GILswZ	faithful-64x	忠实材质 64×	以更高分辨率保留原版材质风格。
+Modrinth	h6zxsNVF	mandalas-gui-dark-mode	曼陀罗深色界面	为游戏菜单提供曼陀罗风格的深色主题。
+Modrinth	5DF3hBIs	cobblemon-interface-modded	方块宝可梦界面扩展	扩展方块宝可梦界面对其他模组的支持。
+Modrinth	ti9KkMHm	simple-grass-flowers	草地方块小花	为草地、灰化土和菌岩等添加装饰细节。
+Modrinth	CZrLuVQo	low-shield-pack	低盾牌	降低盾牌在屏幕上的位置，减少视野遮挡。
+Modrinth	6vhHOIKw	enchant-icons-countxd	附魔图标	为附魔名称添加图标和颜色。
+Modrinth	ARGDWSQq	rct-trainer-textures-plus	方块宝可梦训练师纹理增强	为 Radical Cobblemon Trainers 提供训练师纹理。
+Modrinth	lIDAJAby	cobblemotion	方块宝可梦战斗动画	为宝可梦战斗添加待机动作。
+Modrinth	SpgcWKWY	cobblemon-emissive-ores	方块宝可梦发光矿石	让方块宝可梦中的矿石呈现发光效果。
+Modrinth	YLcccJCk	puffradio	泡芙电台	将部分游戏音效替换为宝可梦主题声音。
+Modrinth	60QZU8Md	cobblemon-original-pokemon-battle-music	宝可梦原版战斗音乐	为方块宝可梦战斗提供音乐资源。
+Modrinth	vtFYGarZ	cobblemon-classic-grass-pack	方块宝可梦经典草地	让草地呈现经典宝可梦游戏的风格。
+Modrinth	LWGq2eg6	icon-xaeros	Xaero 地图图标	为 Xaero 世界地图和小地图提供更多图标。
+Modrinth	TAIMVZCL	fa-player-extension	生动动画：玩家扩展	为玩家加入与生动动画一致的动作。
+Modrinth	xk007MaS	pokediscs	宝可梦唱片	替换游戏中原版唱片的音乐。
+Modrinth	U5SedJ9S	enhanced-boss-bars	增强首领血条	重新设计首领生命值栏。
+Modrinth	GFYCh249	cobblemon-pokemans	Pokemans 方块宝可梦扩展	补充尚未提供官方模型的宝可梦。
+Modrinth	O2zhH8n8	os-colorful-grasses	缤纷草丛	让草丛更蓬松，并提供不同高度的版本。
+Modrinth	7OFEgDS3	cobblemon-3d-poke-rods	方块宝可梦立体钓竿	为宝可梦钓竿提供立体模型。
+Modrinth	lYp6oiT3	hydro-reanimodel-pack	Hydro 宝可梦模型与动画	为方块宝可梦补充模型并重制部分动画。
+Modrinth	9pR04wDX	detailed-animations	精细动作	改进玩家的动作细节。
+Modrinth	HVnmMxH1	complementary-reimagined	互补光影：重构版	保留方块世界的原有风格，增强光影层次。
+Modrinth	R6NEzAwj	complementary-unbound	互补光影：解放版	以更鲜明的光照和环境效果重塑画面。
+Modrinth	Q1vvjJYV	bsl-shaders	BSL 光影	明亮多彩的 Java 版光影包。
+Modrinth	lLqFfGNs	photon-shader	光子光影	偏半写实风格，兼顾日常游玩体验。
+Modrinth	EpQFjzrQ	solas-shader	Solas 光影	采用彩色光照的现代奇幻风格光影。
+Modrinth	ZvMtQlho	bliss-shader	Bliss 光影	兼顾性能与奇幻氛围的光影包。
+Modrinth	izsIPI7a	makeup-ultra-fast-shaders	MakeUp 极速光影	在画面质量和渲染速度之间取得平衡。
+Modrinth	kmwfVOoi	rethinking-voxels	重思体素	基于互补光影重构版开发的光影包。
+Modrinth	BUxf36AP	mellow	柔和光影	偏向手绘质感的柔和画面。
+Modrinth	LMIZZNxZ	super-duper-vanilla	超级原版光影	重现超级画质包的视觉风格。
+Modrinth	EQWX2WiO	insanity-shader	疯狂光影	可高度自定义的恐怖风格 Iris 光影。
+Modrinth	RphJSnEs	astralex	星空光影	提供丰富的特效和自定义选项。
+Modrinth	UaS8ROxa	miniature-shader	微型光影	在轻量渲染下提供阴影和反射。
+Modrinth	BkTdFBUU	pastel-shaders	粉彩光影	以柔和的粉彩色调为特色。
+Modrinth	xEItlMn3	nostalgia-shader	怀旧光影	重现早期光影包的经典氛围。
+Modrinth	iHC8BZn4	hysteria-shaders	惊惧光影	可自定义氛围的恐怖主题光影。
+Modrinth	WX4iF5Cj	potato-shaders	土豆光影	面向低配置设备的轻量光影。
+Modrinth	Y8161YLz	kappa-shader	Kappa 光影	结合写实光照和风格化画面。
+Modrinth	6uJCfiCH	spooklementary	惊悚互补光影	在互补光影基础上营造阴森气氛。
+Modrinth	W3QK7DQz	vanillaa	原版抗锯齿	为原版渲染加入时间抗锯齿。
+Modrinth	DoODk4HD	i-like-vanilla	我爱原版	在保留原版美术的基础上增强画面。
+Modrinth	EPsIYDj1	vanilla-plus-shader	原版增强光影	以现代光照效果改进原版画面。
+Modrinth	l6Uqs2fS	visual-vibrance	活力视觉光影	在 Iris 中尝试还原活力视觉效果。
+Modrinth	sclYVqbt	noble	Noble 光影	提供可调节的光照和画面效果。
+Modrinth	pgzM6RBY	bsl-shaders-classic	BSL 经典光影	已停止维护的经典 BSL 版本。
+Modrinth	BS9T99lD	shrimple	Shrimple 光影	风格简洁的 Java 版光影包。
+Modrinth	Q6RQF9Oa	bloop-shaders	Bloop 光影	优先提升渲染速度，同时保留视觉效果。
+Modrinth	ygChbn8J	fastpbr	FastPBR 写实光影	兼顾写实渲染与运行性能。
+Modrinth	LTvf5Tji	lite-shaders	E-LITE 轻量光影	基于 MakeUp 极速光影的可定制版本。
+Modrinth	rinvvngy	clarityshader	清晰全亮光影	去除阴影，让昏暗区域更容易看清。
+Modrinth	by2i3tnt	body-camera-shader	随身摄像机光影	模拟随身摄像机的画面效果。
+Modrinth	BrRak9pu	renderpearl	RenderPearl 光影	面向现代硬件的简洁高性能光影。
+Modrinth	DiGQENDV	lux-v1	Lux 初代光影	注重画面保真度的 Java 版光影。
+Modrinth	nEIVEFEF	nofog	无雾	移除主世界、下界和末地的远距离雾效。
+Modrinth	ZvitaqQh	redhat-shaders	红帽光影	基于早期 Chocapic13 光影制作。
+Modrinth	4kHmJd4i	drdestens-shaders	DrDesten 光影	以无阴影渲染降低性能开销。
+Modrinth	yY9oI7oz	arc-shader	弧光光影	兼顾写实观感与渲染速度。
+Modrinth	1BZ68dI8	pegasus	飞马光影	提供多档性能选项与画面特效。
+Modrinth	hgAKxFQg	auroras-shaders	极光光影	基于互补光影解放版，强调丰富色彩。
+Modrinth	z8EjLYqN	sildurs-vibrant-shaders	Sildur 活力光影	色彩鲜明并注重性能优化的 Java 版光影。
+Modrinth	8oi3bsk5	terralith	地形增强	为世界添加写实和奇幻风格的生物群系。
+Modrinth	tpehi7ww	dungeons-and-taverns	地牢与酒馆	在世界中生成地牢、酒馆等新建筑。
+Modrinth	DjLobEOy	towns-and-towers	城镇与高塔	添加村庄、掠夺者前哨站等结构。
+Modrinth	4sP0LXxp	veinminer-enchantment	连锁采矿附魔	通过附魔台获取连锁采矿附魔。
+Modrinth	lWDHr9jE	tectonic	板块构造	改变地形起伏，生成更壮观的山川。
+Modrinth	h2jngREY	trek	长途跋涉	调整原版世界中的结构生成。
+Modrinth	hl5OLM95	geophilic	自然群系	微调主世界原版生物群系的景观。
+Modrinth	W2pr9jyL	cobblemon-additions	方块宝可梦村庄扩展	添加宝可梦风格的村庄和城镇。
+Modrinth	ZVzW5oNS	incendium-legacy	下界拓展经典版	重做下界群系并加入挑战性建筑。
+Modrinth	j3FONRYr	structory-towers	结构集：高塔	在不同群系生成符合当地风格的高塔。
+Modrinth	HSfsxuTo	explorify	探索扩展	添加与原版风格协调的新结构。
+Modrinth	2V1Y86sc	navas-zamega	Navas 超级进化	为方块宝可梦补充 Z-A 超级进化形态。
+Modrinth	aKCwCJlY	structory	结构集	在世界各地添加具有环境特色的建筑。
+Modrinth	7YjclEGc	dynamic-lights	动态光源	让火把、灯笼等物品和部分实体照亮周围。
+Modrinth	zrzYrlm0	spawn-animations	生成动画	让敌对生物以钻出地面等动画登场。
+Modrinth	XCIMrYn0	hearths	炉火	为原版下界群系补充环境细节。
+Modrinth	jbbBrQVa	missingmons-cobblemon	缺失宝可梦补全	补充宝可梦模型、纹理、动画和生成配置。
+Modrinth	MCnBYP0b	true-ending	真正的结局：末影龙重制	加入逐步提升的难度和新的末影龙攻击方式。
+Modrinth	p1WH6sHr	from-the-fog	来自迷雾	为世界带来与 Herobrine 有关的神秘事件。
+Modrinth	LPjGiSO4	nullscape	末地重塑	将末地改造成更有异星感的环境。
+Modrinth	TiFXQSAQ	mysticmons	神秘宝可梦	补充部分宝可梦的模型和动画。
+Modrinth	UMmSTwE0	blossom-blade	繁花之刃	加入一把立于基座、散发光芒的剑。
+Modrinth	8Lw09aLb	lukis-grand-capitals	宏伟都城	为世界增加多种村庄。
+Modrinth	XpzGz7KD	elytra-trims	鞘翅纹饰	使用纹饰、旗帜图案等自定义鞘翅。
+Modrinth	odZZdRCE	allthemons-x-mega-showdown-legacy	方块宝可梦超级对决兼容包	让 AllTheMons 和 Mega Showdown 配合使用。
+Modrinth	B12Teeqk	planeta-cobblemon-pokemon-pack	行星宝可梦扩展	补充部分宝可梦的模型。
+Modrinth	uVBAvWbW	pokecenter-pc-cobblemon	宝可梦中心电脑	在村庄的宝可梦中心添加电脑。
+Modrinth	ubCG349l	mundialmons	MundialMons 动画重制	补充宝可梦模型并更新部分动作。
+Modrinth	2k9EDPO1	cavscobblemons	Cavs 宝可梦扩展	添加带纹理和动画的宝可梦模型。
+Modrinth	469QXqgC	cobble-caf-forms	宝可梦咖啡馆	为宝可梦添加咖啡馆风格的服装。
+Modrinth	ouf6KDf2	lackingmons	LackingMons 宝可梦扩展	已停止维护的方块宝可梦扩展包。
+Modrinth	DNuNq5bb	dungeons-and-taverns-ancient-city-overhaul	地牢与酒馆：远古城市重制	单独提供地牢与酒馆中的远古城市改造内容。
+Modrinth	Gdq5F7ud	glitchdex-cobblemon	GlitchDex 宝可梦扩展	添加尚未实装的宝可梦。
+Modrinth	b8PVSzJC	tdmon	TDmon 宝可梦扩展	由 DiEn 制作的方块宝可梦数据包。
+Modrinth	boFjx9eY	stony-cliffs-are-cool	岩石峭壁	把泥土山坡改造成岩石峭壁。
+Modrinth	EEIwvQVo	tidal-towns	潮汐小镇	添加由漂流木搭建的水上村庄。
+Modrinth	yBW8D80W	lambdynamiclights	Lamb 动态光源	让手持火把等光源随玩家移动。
+Modrinth	qQyHxfxd	no-chat-reports	关闭聊天举报	在支持的环境中限制聊天消息被举报。
+Modrinth	qyVF9oeo	sound-physics-remastered	物理声效重制	模拟声音穿过方块时的衰减、吸收和混响。
+Modrinth	OsZiaDHq	creativecore	CreativeCore 创作核心	为依赖 CreativeCore 的模组提供基础功能。
+Modrinth	ordsPcFz	kotlin-for-forge	Forge 的 Kotlin 支持	为 Forge 加载 Kotlin 模组并提供配套工具。
+Modrinth	Wb5oqrBJ	chat-heads	聊天头像	在聊天消息旁显示发送者头像。
+Modrinth	CVT4pFB2	melody	Melody 音频库	基于 OpenAL 的背景音乐播放库。
+Modrinth	ccKDOlHs	owo-lib	owo 前置库	为 Fabric 和 Quilt 模组提供界面、配置和通用工具。
+Modrinth	g96Z4WVZ	badoptimizations	细节性能优化	优化渲染以外的游戏逻辑，减少不必要的运算。
+Modrinth	k2ZPuTBm	essential	Essential 联机工具	邀请好友加入自己的世界，也可以直接聊天。
+Modrinth	uy4Cnpcm	bookshelf-lib	书架	为其他模组提供可复用的开源工具。
+Modrinth	hYykXjDp	fzzy-config	Fzzy 配置库	为模组生成配置界面，支持校验和服务端同步。
+Modrinth	fQEb0iXm	krypton	氪	优化游戏的网络数据处理。
+Modrinth	Orvt0mRa	indium	铟	为钠补充 Fabric 渲染接口支持。
+Modrinth	uLbm7CG6	language-reload	语言重载	加快语言切换，并为缺失的译文提供备用语言。
+Modrinth	kkmrDlKT	terrablender	地形混合器	帮助多个模组向世界添加兼容的生物群系。
+Modrinth	Wnxd13zP	clumps	经验球聚合	合并附近的经验球，减少大量实体带来的卡顿。
+Modrinth	twkfQtEc	moonlight	月光库	为模组提供动态数据包、注册和地图标记等功能。
+Modrinth	fuuu3xnx	searchables	搜索支持库	为其他模组提供搜索和筛选工具。
+Modrinth	xv94TkTM	controlling	按键冲突显示	在按键设置中搜索操作并检查按键冲突。
+Modrinth	VSNURh3q	c2me-fabric	并发区块管理引擎	通过并行处理改善区块生成和加载性能。
+Modrinth	2M01OLQq	shulkerboxtooltip	潜影盒预览	在物品栏里悬停即可查看潜影盒中的物品。
+Modrinth	O7RBXm3n	inventory-profiles-next	一键背包整理	整理背包、转移同类物品、锁定格子或切换装备组。
+Modrinth	fM515JnW	ambientsounds	环境音效	为不同环境添加自然背景声。
+Modrinth	rcTfTZr3	presence-footsteps	动态脚步声	根据脚下的材质改变行走时的声音。
+Modrinth	QwxR6Gcd	debugify	调试修复	修复原版问题追踪器中记录的多项游戏错误。
+Modrinth	UVtY3ZAC	enchantment-descriptions	附魔描述	在附魔书的物品提示里解释附魔效果。
+Modrinth	GcWjdA9I	malilib	MaLiLib 前置库	为 masa 的多个客户端模组提供共用代码。
+Modrinth	uCdwusMi	distanthorizons	遥远的地平线	用简化模型显示远处地形，扩大可见范围。
+Modrinth	HXF82T3G	biomes-o-plenty	超多生物群系	添加数十种生物群系以及新的树木和花卉。
+Modrinth	GchcoXML	oculus	Oculus 光影加载器	面向 Forge 的非官方 Iris 光影移植版。
+Modrinth	5faXoLqX	iceberg	冰山前置库	为模组开发提供事件、辅助函数和工具。
+Modrinth	NRjRiSSD	memoryleakfix	内存泄漏修复	修复客户端和服务端的部分内存泄漏问题。
+Modrinth	sk9rgfiA	embeddium	嵌入式渲染优化 Embeddium	面向 NeoForge 的开源客户端渲染优化模组。
+Modrinth	G1hIVOrD	resourceful-lib	Resourceful 工具库	收录 Team Resourceful 开发的通用工具和接口。
+Modrinth	nU0bVIaL	patchouli	帕秋莉手册	让模组与整合包作者制作可在游戏内阅读的手册。
+Modrinth	Ua7DFN59	yungs-api	YUNG 的接口库	为 YUNG 系列模组提供共用接口。
+Modrinth	onSQdWhM	libipn	背包整理前置库	为一键背包整理提供界面和配置支持。
+Modrinth	MdwFAVRL	cobblemon	方块宝可梦	在 Fabric 或 NeoForge 世界中探索、收集和培养宝可梦。
+Modrinth	8shC1gFX	betterf3	增强调试界面	重新排版 F3 调试信息，支持自定义显示内容。
+Modrinth	u76hn1pF	vulkan-optimized	Vulkan 优化整合包	针对游戏原生 Vulkan 渲染后端优化的整合包。
+Modrinth	g9O0WaGR	legacy-minecraft	重返主机版	还原旧主机版的玩法体验，并融入现代 Java 版内容。
+Modrinth	cJJdkNYP	skyblock-plus	空岛增强	以空岛生存为核心的服务端整合包，带有原版增强内容。
+Modrinth	wleDCmw2	pokemania	宝可梦狂热	为 Pokemania 服务器准备的方块宝可梦整合包。
+Modrinth	oePruTVg	keo-optimized	Keo 优化整合包	精简模组数量，侧重提高帧率并保留原版体验。
+Modrinth	mvnoIGxi	one-block-horror-dweller	单方块恐怖生存	在单方块生存中加入潜伏怪物和恐怖遭遇。
+Modrinth	L9xxumt0	plo	Haste 极速整合包	专门为 PojavLauncher 配置的性能优化包。
+Modrinth	cqIwxyhH	wynncraft-for-lunar-client	Lunar 客户端 Wynncraft 整合包	为使用 Lunar 客户端游玩 Wynncraft 搭配常用模组。
+Modrinth	22jj8tHD	spunky-optimized	Spunky 优化整合包	侧重帧率和游玩流畅度的优化组合。
+Modrinth	IDrxZk6D	performium-was-taken	Performium 性能整合包	集中搭配游戏性能优化模组。
+Modrinth	PITslCIA	mcc-island-for-lunar-client	Lunar 客户端 MCC 岛屿	为使用 Lunar 客户端游玩 MCC Island 搭配常用模组。
+Modrinth	uvlobdYF	mcf	月亮工厂	与好友一同搭建机械动力设备和自动化工厂。
+Modrinth	ddF4bxsz	optimizationn	性能优化整合包	在保留原版玩法的同时减少卡顿。
+Modrinth	1q7QX7Ne	rapid_optimization	快速优化	侧重跨平台兼容的精简性能优化组合。
+Modrinth	JR0bkFKa	ukupvp	uku 的玩家对战整合包	为玩家对战精选少量实用模组。
+Modrinth	tT6OXNXX	blockfront-mod-pack	方块前线	加入枪械、爆炸物和载具的战场对抗玩法。
+Modrinth	UCpApD3P	xplus-2.0-modpack-global	XPlus 元素周期表整合包	在不改变基础机制的前提下改善原版游玩体验。
+Modrinth	tlWx9npV	prehistoric-world-modpack	史前世界	探索恐龙出没的史前世界。
+Modrinth	SzFfKsVP	heropack-verse-fiskheroes-server	英雄宇宙服务器整合包	为使用 FiskHeroes 和英雄扩展包的服务器搭配模组。
+Modrinth	Pwyu7to9	minimalcreate	最小的机械动力	以轻量配置体验机械动力的建造与自动化。
+Modrinth	MQkboJhx	new-berks-dawn	博克岛	在维京主题的世界中探索地牢、结识巨龙。
+Modrinth	jzO4AHJD	zombie-storm-100-days	僵尸风暴 100 天	收集物资、修建防线，挑战在尸潮中生存百天。
+Modrinth	paoFU4Vl	additive	Additive 优化整合包	在 Fabric 上用开源模组组合提供类似 OptiFine 的功能。
+Modrinth	6jLwq7KU	hypixel-skyblock-for-lunar-client	Lunar 客户端 Hypixel 空岛	为使用 Lunar 客户端游玩 Hypixel 空岛搭配常用模组。
+Modrinth	lz3ryGPQ	elysium-days	极乐之日	调整基础生存体验，适合想重新探索原版玩法的玩家。
+Modrinth	fom4Ovsz	fom	命运齿轮	基于 NeoForge 的轻量机械动力自动化整合包。
+Modrinth	8jHBWQlK	kimetsunoyaiba	鬼灭之刃	以鬼灭之刃为主题的冒险整合包。
+Modrinth	BYN9yKrV	adrenaline	肾上腺素	面向 Fabric 的轻量开源性能优化整合包。
+Modrinth	NHUidpfR	better-mc-fabric-bmc3	更好的 MC（Fabric BMC3）	基于 Fabric 的 Better MC 第三代原版增强玩法。
+Modrinth	PhgBGZtJ	creat-more-attachments-and-optimization	机械动力：更多附属与优化	组合机械动力及其附属模组，并加入性能优化。
+Modrinth	QnuhhrEb	cobblemongg	方块宝可梦终极体验	为 Cobblemon.gg 准备的宝可梦冒险整合包。
+Modrinth	m2PsjPTL	superheroes	超级英雄	将超级英雄能力与魔法、科技玩法结合。
+Modrinth	xlldJYiz	alaskan-wilderness	阿拉斯加荒野	从荒废的探险营地开始，在阿拉斯加荒野中求生。
+Modrinth	klacsX7T	spunky-pvp-plus	Spunky 对战增强	为玩家对战搭配实用模组和资源包。
+Modrinth	91tn21DV	jujutsu-kaisen-sorcery-fight	咒术回战	以咒术回战为主题的战斗整合包。
+Modrinth	FycBo1BI	lucky-block-challenge	幸运方块挑战	包含幸运方块竞速、单方块和幸运柱等挑战。
+Modrinth	kTa7HfI5	conquest-reforged-modpack	征服重铸整合包	适用于 Fabric 的 Conquest Reforged 官方建筑整合包。
+Modrinth	QhX1nx34	oneclient-modpack	OneClient 帧率优化	为 OneClient 搭配帧率和性能优化模组。
+Modrinth	B37WQ89b	better-mc-neoforge-bmc5	更好的 MC（NeoForge BMC5）	基于 NeoForge 的 Better MC 第五代原版增强玩法。
+Modrinth	UeU522Qh	hope-and-despair	希望与绝望	在较新游戏版本中重新设计百日惊变生存挑战。
+Modrinth	w0TnApzs	faithful-32x	忠实材质 32×	把原版纹理提升至 32×，保留原有像素风格。
+Modrinth	u4iPx1Dr	icon-fresh	焕新图标	为游戏添加图标，适配生动动画和 Xaero 地图系列。
+Modrinth	6udpuGCH	even-better-enchants	更好的附魔外观	用不同的书本纹理区分各种附魔。
+Modrinth	nphazg3u	ecst	探险者指南针结构汉化	将探险者指南针显示的结构名称改为中文。
+Modrinth	orfTV6nk	default-hd-128x	原版高清 128×	将经典原版纹理细化到 128× 分辨率。
+Modrinth	BJoffwm5	comforts-modernized	舒适用品现代化	重绘 Comforts 模组的纹理，使其贴近现代原版风格。
+Modrinth	8Ly9MKJa	cobblemon-music-pack	方块宝可梦动态音乐包	为捕捉和探索过程搭配随生物群系变化的背景音乐。
+Modrinth	5vRvzDPO	fully-hisuian-starters	洗翠初始宝可梦	让洗翠地区初始宝可梦的外观呼应最终进化形态。
+Modrinth	O7z3QKAG	icons	界面图标	在多个游戏界面中加入图标，方便辨认功能。
+Modrinth	g4bSYbrU	cubic-sun-moon	方形日月	将太阳和月亮重做成立体方块，兼顾其他天空效果。
+Modrinth	lewweaHO	recolourful-containers-gui	缤纷容器界面与状态栏	为容器界面和状态栏添加更鲜明的配色。
+Modrinth	tPtjib62	visual-armor-trims	盔甲纹饰可视化	在物品栏中直接显示盔甲上的纹饰。
+Modrinth	XlqZTP4W	round-trees	圆形树干	将方形树干改为更圆润的外观。
+Modrinth	chI5vWhB	canon-pc-wallpapers	宝可梦经典电脑壁纸	为方块宝可梦的电脑加入历代经典壁纸。
+Modrinth	BaY1UdGV	unique-dark	独特深色主题	为不同功能方块设计专属深色界面，并适配多种模组。
+Modrinth	PGGrfcvL	better-lanterns	更好的灯笼	改进灯笼与锁链模型，增强立体感。
+Modrinth	BcyGAwlg	fresh-waystones-texture	焕新传送石碑纹理	重绘 Waystones 模组中的传送石碑纹理。
+Modrinth	khMbd0K1	furfsky-reborn	FurSky 重生	专为 Hypixel 空岛玩法设计的资源包。
+Modrinth	PgpTtNoI	3d-crops	立体作物重制	让农田里的作物拥有立体模型。
+Modrinth	TC6XISro	eeveelutions-reimagined	伊布进化重塑	重做伊布各进化形态的模型和动作。
+Modrinth	FA4ebMMU	qraftys-capitalized-font	大写字体	把英文小写字母换成缩小的大写字形。
+Modrinth	d2srP5t3	als-creepers-revamped	苦力怕重制	重绘苦力怕外观并增加多种变体。
+Modrinth	UinPYBF7	enhanced-audio	增强音效	用更写实的声音替换部分原版音效。
+Modrinth	jKa9Ievs	rays-3d-rails	立体铁轨	为铁轨的方块和物品添加立体模型。
+Modrinth	CmEN0T1m	fresh-flower-pots	焕新花盆	为花盆增添细节和多种原版风格的造型。
+Modrinth	fR0AN6tJ	cobblemon-wallpapers-plus	方块宝可梦壁纸增强	为方块宝可梦加入来自游戏、卡牌和社区的壁纸。
+Modrinth	NVBMhec4	hyper-punchy	Hyper Punchy 材质	为 Punchy 补充动画效果。
+Modrinth	i05p3PCW	better-old-netherrack	经典下界岩改良	调整旧版下界岩的色调，减轻刺眼感。
+Modrinth	SEt2q8cl	vvi	会说话的村民	给村民增加数十种声音，丰富村庄环境音。
+Modrinth	seu4hXOx	lets-do-seashells	海贝	为 Beachparty 模组的海贝换上立体模型。
+Modrinth	UoLAbzII	fresh-food	新鲜食物	为食物加入立体模型与进食动画。
+Modrinth	ajENsjSi	jakotens-pokmon-trainer-cosmetics	宝可梦训练师装扮	加入宝可梦系列训练师风格的帽子和玩家皮肤。
+Modrinth	uBBepXuH	animated-items	动态物品	让多种物品的静态纹理动起来。
+Modrinth	OhzX8kDf	theones-eating-animation-pack	进食动画包	为食物和饮品增加逐帧动画。
+Modrinth	sA6eDnQN	night-vision	夜视材质	配合 Polytone 或 OptiFine 提高暗处可见度。
+Modrinth	olO1TaXd	patrix-32x	Patrix 材质 32×	保留原版色调，用写实纹理适配光影效果。
+Modrinth	P4Y2W7Ny	drodis-illagers-fresh-animation	灾厄村民生动动画	让 Drodi 的灾厄村民模型适配生动动画。
+Modrinth	D5k8BTVz	pixel-perfect-shaders	像素完美光影	以不干扰正常游玩为目标，改善画面细节。
+Modrinth	Gdq9dXUk	re-shaded	ReShaded 光影	提供无需额外模组的画面增强，也支持钠等模组。
+Modrinth	71EyVfCn	voyager-shader-2.0	旅行者光影 2.0	为方块世界加入偏写实的光照和环境效果。
+Modrinth	sAZ9WsJP	cursed-fog	诅咒迷雾	用浓雾和阴暗光线营造紧张的探索氛围。
+Modrinth	6NnvPzWJ	builders-qol-shaders	建筑师实用光影	为建筑和景观加入轻量的原版风格光影。
+Modrinth	UuwCHIS3	light-shaders	LIGHT 光影	在画质与帧率之间取平衡的轻量光影。
+Modrinth	McUqXQ0J	just-colored-lighting	纯彩色照明	集中提供彩色光照和动态光源，面向低配置设备。
+Modrinth	chKtnjkM	bvs	BVS 原版光影	以简洁的画面效果为主的入门光影。
+Modrinth	UDDa70lE	ushader	UShader 光影	重新诠释作者早期修改版 SEUS 的视觉风格。
+Modrinth	XaonJnsc	ctrvcr	录像机光影	模拟老式显像管和录像机的画面失真。
+Modrinth	yhXP52S3	mc-vhs	MC 录像带光影	让游戏画面呈现家用录像带的复古质感。
+Modrinth	VP9picRm	ebin-resurrected	Ebin 复兴光影	强调鲜艳色彩与流畅度的 Ebin 衍生光影。
+Modrinth	Xl42lc6c	soft-voxels-lite	柔和体素轻量版	以精简配置呈现路径追踪光照效果。
+Modrinth	PgdT4v4a	glimmer-shaders	微光光影	以较低的性能开销呈现自然的光照效果。
+Modrinth	5taDo0oi	ink-wash-shaderpack	水墨光影	在 Iris 中模拟中国传统水墨画的笔触和层次。
+Modrinth	xJNabPID	spooky-flashlight-shader	手电筒光影	在 Iris 中加入照亮视线前方的手电筒效果。
+Modrinth	s8ZCVd1a	eclipseshaders	日食光影	在 EclipseLite 基础上重新制作的光影包。
+Modrinth	frac8sks	reverie_shader	遐想光影	利用 Iris 的渲染特性表现暖色光线与朦胧雾气。
+Modrinth	LypdYQ63	amethyst-shaders	紫水晶光影	以活力视觉为灵感的半写实光影，尚在开发中。
+Modrinth	yhuqxlbn	simply-upscaled	简易超分辨率	实时放大和过滤纹理，可选开启阴影。
+Modrinth	PYhc7nNa	exposa-shaders	Exposa 光影	将自然光照与幻想风格的色彩相结合。
+Modrinth	OT1P0oHO	stereos-default-plus	Stereo 原版增强	为原版画面增加阴影和起伏的水面、熔岩。
+Modrinth	w8N6pbsN	opal-shaders	欧泊光影	基于 BSL 改编的 Java 版光影包。
+Modrinth	bvDpxd8c	alpha-piscium	双鱼座光影	以高画质和写实观感为目标的光影。
+Modrinth	CiFGzRV9	vanilletix	Vanilletix 光影	在不改变原版美术风格的基础上提升画面。
+Modrinth	EJ1dyMxD	mello	Mello 光影	兼顾视觉效果与运行性能的光影包。
+Modrinth	2jvH1Rcl	sildurs-enhanced-default-shaders	Sildur 原版增强光影	为原版画面补充阴影和反射，兼顾低配置设备。
+Modrinth	HpOC6pyc	musk-rose-shaders	麝香玫瑰光影	注重景观表现的美化光影包。
+Modrinth	EQs4Ewl7	allium-shaders	绒球葱光影	在 Complementary Unbound 基础上调整视觉表现。
+Modrinth	2euhaJq5	truelight-fx-lite	真实光照轻量版	保留原版风格，为低配置设备减少渲染负担。
+Modrinth	hNGQT69K	pyvtron-shaders-official-modrinth	Pyvtron 光影	以清晰、鲜明的色彩呈现场景，兼顾运行性能。
+Modrinth	68DAChCV	spring-shaders	春日光影	用明亮通透的画面营造春日氛围。
+Modrinth	MVFwE4xD	blocky-shader	方块光影	以原版方块风格为基础的高性能 Java 版光影。
+Modrinth	gGrRQIse	trailershaders	宣传片光影	模拟游戏宣传片的画面风格，同时兼顾帧率。
+Modrinth	a8nz2nHG	vector	向量光影	模拟早期计算机图形的复古显示效果。
+Modrinth	5FTpbyBl	psx-shader	复古主机光影	模拟初代 PlayStation 游戏的画面质感。
+Modrinth	ZuJPfLHp	aurora-fantasy	极光幻想	通过夜间萤火和极光营造奇幻景观。
+Modrinth	XuGx9Ezb	night-vision-shaders	夜视光影	提高暗处亮度，尽量保留原有画面风格。
+Modrinth	dEAKT8y9	simplicissimus	极简光影	以简洁设置加入动态阴影，保留原版观感。
+Modrinth	kih5VmNo	lethal-shaders	致命光影	模拟致命公司风格的画面效果。
+Modrinth	sk4iFZGy	remove-terralith-intro-message	移除 Stardust Labs 开场消息	隐藏使用 Stardust Labs 项目时出现的开场提示。
+Modrinth	2PaVx3ow	lets-do-addon-structures	Let's Do 结构扩展	在世界中生成与 Let's Do 系列主题相符的建筑。
+Modrinth	YWVAO3wq	ati-structures-vanilla-edition	ATi 结构原版版	在原版世界加入自定义建筑和地牢。
+Modrinth	P5wB88AS	repurposed-structures-farmers-delight-compat	结构变体：农夫乐事兼容	为结构变体的村庄加入农夫乐事相关内容。
+Modrinth	HdIQwHGq	lost-cities-modern-tweaks	失落的城市现代调整	使用新版游戏特性调整失落的城市默认生成方式。
+Modrinth	ePaZVJM4	repurposed-structures-better-witch-huts-compat	结构变体：女巫小屋兼容	将结构变体的女巫小屋改为更好的女巫小屋风格。
+Modrinth	kawJN2LZ	ctov-friends-and-foes-compat	CTOV：朋友与敌人兼容	让 CTOV 村庄与朋友与敌人模组配合使用。
+Modrinth	IAnP4np7	create-structures	机械动力：结构	自然生成包含机械动力早期设备的建筑。
+Modrinth	FTbFC6tW	cobbletowns-continued	宝可梦城镇续作	加入以宝可梦系列为原型的城镇、中心和商店。
+Modrinth	UYd23ZmY	repurposed-structures-friends-and-foes-compat	结构变体：朋友与敌人兼容	为结构变体的村庄加入铜傀儡和养蜂人。
+Modrinth	iunZDj0l	ctov-beautify-compat	CTOV：美化兼容	让 CTOV 村庄与 Beautify 的装饰内容配合使用。
+Modrinth	uJ0YMl4f	repurposed-structures-better-strongholds-compat	结构变体：要塞兼容	将结构变体的要塞改为更好的要塞风格。
+Modrinth	kXl4B00S	more-radical-trainers	更多训练师：朱紫	为 Radical Cobblemon Trainers 增加可挑战的训练师。
+Modrinth	a5ESRz6Q	repurposed-structures-villagerplus-compat	结构变体：村民增强兼容	为结构变体的村庄增加房屋与工作站。
+Modrinth	qUbxpIPN	repurposed-structures-better-dungeons-compat	结构变体：地牢兼容	将结构变体的地牢改为更好的地牢风格。
+Modrinth	8Xv7wkWd	repurposed-structures-bygone-nether-compat	结构变体：往昔下界兼容	在丛林中加入半埋地下、塔楼露出地面的堡垒。
+Modrinth	gWO6Zqey	vanilla-refresh	原版焕新	加入坐下、显示天数等数十项原版便利功能。
+Modrinth	CUfOpYVR	repurposed-structures-bountiful-compat	结构变体：悬赏兼容	在结构变体的村庄中加入悬赏任务。
+Modrinth	7bGbiPV6	pokopia	宝可梦装饰形态	为方块宝可梦加入多种特别外观和角色。
+Modrinth	rYocd2LE	dungeons-and-taverns-stronghold-overhaul	地牢与酒馆：要塞重制	单独启用地牢与酒馆中的要塞重制内容。
+Modrinth	lZAfEHRC	mrct-localization	更多训练师本地化包	为更多训练师补充本地化支持，修正进度中的徽章显示。
+Modrinth	HFE7B8bM	mellomons	Mello 宝可梦扩展	为方块宝可梦中的梦幻换上新模型。
+Modrinth	HQsBdHGd	edf-remastered	末影龙战斗重制	保留原版战斗风格，提高末影龙的挑战难度。
+Modrinth	6PJbKvJH	ctov-chefs-delight-compat	CTOV：厨师乐事兼容	让 CTOV 村庄与厨师乐事模组配合使用。
+Modrinth	eRX1rJbZ	anytag	任意标签	扩展标签功能，让更多对象和位置都能添加标签。
+Modrinth	BuWCQzqf	hopo-better-underwater-ruins	更好的水下遗迹	在海洋中生成更多可探索的水下遗迹。
+Modrinth	QIt10I7z	dungeons-and-taverns-pillager-outpost-overhaul	地牢与酒馆：掠夺者前哨站重制	单独启用地牢与酒馆中的掠夺者前哨站重制内容。
+Modrinth	RWVRgj8Z	daycounter	天数计数器	在快捷栏上方显示当前世界的天数。
+Modrinth	WQ8xE11Z	repurposed-structures-better-ocean-monuments-compat	结构变体：海底神殿兼容	将结构变体的海底神殿改为更好的海底神殿风格。
+Modrinth	9IxCUYAP	hopo-better-mineshaft	更好的废弃矿井	丰富废弃矿井的结构和探索路线。
+Modrinth	wXiGiyGX	amplified-nether	放大化下界	将下界高度加倍，生成起伏更大的地形。
+Modrinth	kdch0Jxf	guns_plus_plus	枪械增强	向原版生存与多人玩法加入多种枪械。
+Modrinth	Vn5WCYr6	cobblemon-journey-mounts	方块宝可梦旅行坐骑	为方块宝可梦 1.7 增加更多可骑乘的宝可梦。
+Modrinth	wdHQKBmL	ctov-incubation-compat	CTOV：孵化兼容	让 CTOV 村庄与 Incubation 模组配合使用。
+Modrinth	QWfaJXEc	farmers-cutting-biomes-o-plenty	农夫切割：超多生物群系	为超多生物群系中的物品补充农夫乐事切割配方。
+Modrinth	p7P0HjJw	ctov-savage-and-ravage-compat	CTOV：野蛮与掠夺兼容	让 CTOV 村庄与野蛮与掠夺模组配合使用。
+Modrinth	d47NdDkH	geophilic-reforged	自然群系重铸	细微调整主世界的原版及模组生物群系。
+Modrinth	5TWoVsKB	repurposed-structures-chefs-delight-compat	结构变体：厨师乐事兼容	在结构变体的村庄中增加厨师和厨房建筑。
+Modrinth	GWFnD2zx	armor-stand-arms	盔甲架手臂	让新放置的盔甲架自动拥有手臂。
+Modrinth	7GSwMeoa	scarecrow-obliterator-datapack	稻草人清除器	移除世界中过于密集生成的稻草人。

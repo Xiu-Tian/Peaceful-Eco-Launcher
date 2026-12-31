@@ -1,0 +1,308 @@
+/* PEL action controls. Keep navigation, rows and native window controls separate.
+   #pel-button-specificity is a specificity anchor, never an element requirement. */
+:root {
+  --button-primary-bg: #c3e5d5;
+  --button-primary-fg: #214f40;
+  --control-on: #609e85;
+  --control-checked: #4d836f;
+  --button-primary-hover: #b2dac7;
+  --button-primary-pressed: #a3d0bd;
+  --button-secondary-bg: #e8f2ed;
+  --button-secondary-fg: #3e6355;
+  --button-secondary-hover: #daeae2;
+  --button-neutral-bg: #586e8015;
+  --button-neutral-hover: #586e8026;
+  --button-border: #cadfd2;
+  --button-ghost-hover: #586e801c;
+  --button-disabled-bg: #e7ece9;
+  --button-disabled-fg: #65746c;
+  --button-danger-bg: #f9ebe8;
+  --button-danger-fg: #974740;
+  --button-danger-hover: #f3ddd9;
+  --button-radius: 999px;
+  --button-duration: 180ms;
+  --press-in: 80ms cubic-bezier(.2,.7,.3,1);
+  --press-out: 320ms cubic-bezier(.2,1.55,.4,1);
+  --press-tint: #527c691f;
+  --button-focus: #52816f;
+  --fold-ease: cubic-bezier(.22,.8,.22,1);
+  --fold-time: 360ms;
+}
+html[data-theme="dark"] {
+  --button-primary-bg: #375a50;
+  --button-primary-fg: #e0f4ea;
+  --control-on: #649d89;
+  --control-checked: #518773;
+  --button-primary-hover: #42695d;
+  --button-primary-pressed: #304f46;
+  --button-secondary-bg: #293f39;
+  --button-secondary-fg: #c1dcd0;
+  --button-secondary-hover: #344f47;
+  --button-neutral-bg: #ffffff14;
+  --button-neutral-hover: #ffffff26;
+  --button-border: #456457;
+  --button-ghost-hover: #ffffff16;
+  --button-disabled-bg: #2c3832;
+  --button-disabled-fg: #a2b1a8;
+  --button-danger-bg: #462f31;
+  --button-danger-fg: #efb4ad;
+  --button-danger-hover: #573a3b;
+  --button-focus: #9accb0;
+  --press-tint: #a8cbbb2b;
+}
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn, .resource-install, .account-row-login, .wide-action, .skin-file-btn, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)) {
+  border-radius: var(--button-radius) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transition: background-color var(--button-duration), color var(--button-duration), border-color var(--button-duration), scale var(--press-out) !important;
+}
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.primary:not(.danger), .resource-install, .account-row-login:not(.current)) { background: var(--button-primary-bg) !important; color: var(--button-primary-fg) !important; border-color: transparent !important; box-shadow: inset 0 1px #ffffff26, 0 2px 6px #375e4d14 !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.primary:not(.danger), .resource-install, .account-row-login:not(.current)):not(:disabled):not([aria-disabled="true"]):not(.disabled):hover { background: var(--button-primary-hover) !important; transform: none !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.secondary:not(.danger), .wide-action:not(.danger), .skin-file-btn) { background: var(--button-secondary-bg) !important; color: var(--button-secondary-fg) !important; border-color: transparent !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.secondary:not(.danger), .wide-action:not(.danger), .skin-file-btn):not(:disabled):not([aria-disabled="true"]):not(.disabled):hover { background: var(--button-secondary-hover) !important; transform: none !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)) { background: transparent !important; color: var(--button-secondary-fg) !important; border-color: transparent !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)):not(:disabled):not([aria-disabled="true"]):not(.disabled):hover { background: var(--button-ghost-hover) !important; transform: none !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.danger, .wide-action.danger) { background: var(--button-danger-bg) !important; color: var(--button-danger-fg) !important; border-color: transparent !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn.danger, .wide-action.danger):not(:disabled):not([aria-disabled="true"]):not(.disabled):hover { background: var(--button-danger-hover) !important; transform: none !important; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn, .resource-install, .account-row-login, .wide-action, .skin-file-btn, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)):focus-visible { outline: 2px solid var(--button-focus) !important; outline-offset: 3px; }
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn, .resource-install, .account-row-login, .wide-action, .skin-file-btn, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)):is(:disabled, [aria-disabled="true"], .disabled) {
+  background: var(--button-disabled-bg) !important; color: var(--button-disabled-fg) !important;
+  border-color: var(--button-border) !important; opacity: .65 !important;
+  cursor: default !important; transform: none !important; box-shadow: none !important;
+}
+/* Neutral actions include cancel buttons in dynamic dialogs. */
+html:is([data-theme],:root) body :is(#pel-button-specificity,
+    .btn:not(.primary,.secondary,.ghost,.danger),.btn.secondary:is([id*="cancel" i],.task-cancel),
+    .iconbtn,.account-row-menu-btn,.storage-more-button):not(:disabled,[aria-disabled="true"],.disabled) {
+  background:var(--button-neutral-bg) !important;
+  color:var(--ink) !important;
+  border-color:transparent !important;
+  border-radius:var(--button-radius) !important;
+  --press-color:color-mix(in srgb,var(--button-neutral-hover) 86%,var(--ink));
+}
+html:is([data-theme],:root) body :is(#pel-button-specificity,
+    .btn:not(.primary,.secondary,.ghost,.danger),.btn.secondary:is([id*="cancel" i],.task-cancel),
+    .iconbtn,.account-row-menu-btn,.storage-more-button):not(:disabled,[aria-disabled="true"],.disabled):hover {
+  background:var(--button-neutral-hover) !important;
+}
+html body .launch-primary #btnPlay { min-height:44px; }
+html body .home-featured-action { border-radius:var(--button-radius); }
+html body .btn:not(.primary,.secondary,.danger,.ghost):hover { transform:none; }
+html body .bedrock-content-menu > summary { border-radius:50%; }
+/* Remove the old moving gloss, but preserve the launch-in-progress spinner. */
+html:is([data-theme], :root) body :is(#pel-button-specificity, .btn:not(.starting))::before { display: none !important; }
+html body #btnPlay.starting::before { display: block !important; position: static; inset: auto; background: none !important; border-color: currentColor; border-top-color: transparent; }
+/* Installed-mod row actions are bare line icons; keep the shared button reset from adding pills. */
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action {
+  display: inline-grid !important; place-items: center !important;
+  box-sizing: border-box !important; width: 28px !important; min-width: 0 !important;
+  height: 28px !important; min-height: 0 !important; flex: 0 0 28px !important;
+  padding: 0 !important; background: transparent !important; border: none !important;
+  border-color: transparent !important; border-radius: 6px !important; box-shadow: none !important;
+}
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions { gap: 4px !important; }
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action svg { width: 16px !important; height: 16px !important; }
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action.mod-action-disable { color: #D94B4B !important; }
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action.mod-action-enable { color: #159B58 !important; }
+html[data-theme="dark"] body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action.mod-action-disable { color: #FF7777 !important; }
+html[data-theme="dark"] body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action.mod-action-enable { color: #45D982 !important; }
+html:is([data-theme], :root) body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action:not(:disabled):not([aria-disabled="true"]):hover {
+  background: rgba(82, 131, 101, .09) !important; border: none !important; border-color: transparent !important;
+}
+html[data-theme="dark"] body #paneManage .manage-list.mods .manage-row .manage-actions .mod-icon-action:not(:disabled):not([aria-disabled="true"]):hover { background: rgba(140, 220, 172, .12) !important; }
+/* Follow the physical press, never replay a click after the action has fired.
+   Only compact controls move. Long rows and popup anchors retain their bounds. */
+:is(button,[role="button"],[data-resource-id],.cs-option,summary) {
+  --press-scale: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Playlist rows own their background; never paint a pressed/focused rectangle
+   over the text when dragging the seek slider across the list. */
+html body #homeOverview .home-playlist-track .home-playlist-track-play,
+html body #homeOverview .home-playlist-track .home-playlist-track-play:is(:hover,:active,:focus) {
+  appearance:none;
+  background:transparent !important;
+  box-shadow:none !important;
+  filter:none !important;
+  scale:none !important;
+}
+:is(.btn,.wide-action,.resource-install,.account-row-login,.skin-file-btn,.chip,.resource-version-chip,
+    .home-featured-action,.pel-library-button,.wiz-inline-action,.mod-cart-continue) {
+  --press-scale: .95;
+}
+:is(.btn.primary,.resource-install,.account-row-login:not(.current),.home-featured-action,.loader-addon-options button[aria-pressed="true"]) {
+  --press-color: var(--button-primary-pressed);
+}
+:is(.btn.secondary,.wide-action,.skin-file-btn) {
+  --press-color: color-mix(in srgb, var(--button-secondary-hover) 91%, var(--button-secondary-fg));
+}
+:is(.btn.danger,.wide-action.danger,.account-menu .danger,.storage-directory-menu .is-danger) {
+  --press-color: color-mix(in srgb, var(--button-danger-hover) 95%, var(--button-danger-fg));
+}
+:is(.iconbtn,.quick,.side-icon-only,.side-tool-button,.lib-refresh,.account-row-menu-btn,
+    .storage-more-button,.mod-icon-action,.home-featured-arrow,
+    .queue-cancel,.mod-cart-remove,.mod-favorite-remove,.resource-favorite-toggle) {
+  --press-scale: .95;
+}
+/* Only shaped action controls get a press fill. Disclosures, text links,
+   list rows and cards retain their own background, including selected states. */
+html:is([data-theme],:root) body :is(#pel-button-specificity,
+    .btn,.wide-action,.resource-install,.account-row-login,.skin-file-btn,
+    .chip,.resource-version-chip,.home-featured-action,.pel-library-button,.wiz-inline-action,
+    .mod-cart-continue,.iconbtn,.quick,.side-icon-only,.lib-refresh,.account-row-menu-btn,
+    .storage-more-button,.mod-icon-action,.home-featured-arrow,.queue-cancel,.mod-cart-remove,
+    .mod-favorite-remove,.resource-favorite-toggle,.loader-addon-options button[aria-pressed="true"],
+    .account-menu button.danger,.storage-directory-menu .is-danger
+  ):is(:active,[data-pressed="true"]):not(:disabled):not([aria-disabled="true"]):not(
+    .disabled,.starting,.window-control,.side-tool-button,.resource-modal-close,
+    .home-music-controls button,.home-playlist-browser button,.wiz-addon.disabled *,:has(button:active,a:active,input:active),
+    :where(.resource-toolbar .resource-filter .cs-trigger,.account-select-wrap .cs-trigger)) {
+  background-color: var(--press-color, var(--press-tint)) !important;
+  transition: scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) body :is(.chip,.resource-version-chip,.home-featured-action,
+      .pel-library-button,.wiz-inline-action,.mod-cart-continue,.side-tool-button,.lib-refresh,
+      .storage-more-button,.mod-icon-action,.home-featured-arrow,
+      .queue-cancel,.mod-cart-remove,.mod-favorite-remove,.resource-favorite-toggle) {
+    transition: scale var(--press-out),background-color var(--button-duration),color var(--button-duration),border-color var(--button-duration) !important;
+  }
+  html:not(.reduce-motion) :is(button,[role="button"]):is(:active,[data-pressed="true"]):not(
+      :disabled,[aria-disabled="true"],.disabled,.starting,.window-control,.resource-modal-close,.home-music-controls button,.home-playlist-browser button) {
+    scale: var(--press-scale);
+  }
+  html:not(.reduce-motion) .side-tool-button:enabled:active {
+    transition: scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+  }
+  /* The hit area stays stationary, even on the small transport buttons. */
+  html:not(.reduce-motion) .home-music-controls button > svg {
+    transform-box:view-box;
+    transform-origin:center;
+    transition:scale var(--press-out);
+  }
+  html:not(.reduce-motion) .home-music-controls button:enabled:active > svg {
+    scale:.91;
+    transition:scale var(--press-in);
+  }
+}
+/* Compact actions without the shared .btn styling. Keep navigation lenses,
+   long rows, popup anchors and native window controls stationary. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) body :is(
+    .resource-modal-close,.resource-modal-favorite,.error-notice-dialog button:not(.btn),#toastClose,
+    .resource-link-btn:not(.btn),.bedrock-icon-button,.bedrock-content-menu > summary,
+    .home-text-action,.account-skin-entry,.account-third-server-reset,.skin-variant-picker button,
+    .profile-tabs button,.account-tab,.mod-cart-mode button,.settings-env-link,#javaPathReset
+  ) {
+    transition: scale var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) ease,
+      color var(--motion-fast) ease,border-color var(--motion-fast) ease;
+    &:is(:active,[data-pressed="true"]):not(:disabled,[aria-disabled="true"],.disabled) {
+      scale:.97;
+      transition:scale var(--press-in),background-color var(--press-in),color var(--press-in);
+    }
+  }
+  html:not(.reduce-motion) body :is(
+    .account-row-menu-btn,.storage-more-button,
+    .storage-directory-menu button,.account-menu button,.mod-cart-help summary,
+    #btnStorageEntry,#btnJavaEntry,#btnModpackImport,#btnDeepSeek
+  ) {
+    transition:scale var(--press-out),transform 180ms cubic-bezier(.2,.8,.3,1),
+      background-color 140ms ease,color 140ms ease,border-color 140ms ease !important;
+  }
+  html:not(.reduce-motion) body :is(
+    .account-row-menu-btn,.storage-more-button,
+    .storage-directory-menu button,.account-menu button,#btnStorageEntry,
+    #btnJavaEntry,#btnModpackImport,#btnDeepSeek
+  ):is(:active,[data-pressed="true"]):not(:disabled) {
+    transition:scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+  }
+  html:not(.reduce-motion) body .account-row-menu-btn.menu-open {
+    transform:rotate(90deg);
+  }
+  html:not(.reduce-motion) body .account-row-menu-btn:not(.menu-open) {
+    transform:rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:is([data-theme], :root) body :is(#pel-button-specificity, .btn, .resource-install, .account-row-login, .wide-action, .skin-file-btn, .btn.ghost, .iconbtn, .quick, .side-icon-only, .linkbtn, .resource-dependency-retry, .account-row-menu-btn, .account-row-login.current, .account-menu button:not(.danger)) { transition: none !important; }
+}
+
+/* Native disclosures stay keyboard accessible. Online guide and cart help
+   measure their own content in app.js; don't animate their height twice. */
+:is(.settings-detail-disclosure,.download-settings-details,.mem-optimize-details,
+    .modconfig-path-details,.storage-launcher-import-details) > summary {
+  display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;
+  min-height:32px;max-width:100%;padding:4px 12px;border-radius:999px;
+  color:var(--button-secondary-fg);
+  font-size:var(--pel-caption);font-weight:var(--pel-heading-weight);
+}
+@media (hover:hover) and (pointer:fine) {
+  :is(.settings-detail-disclosure,.download-settings-details,.mem-optimize-details,
+      .storage-launcher-import-details) > summary:hover {
+    background-color:var(--button-ghost-hover);
+  }
+}
+:is(.settings-detail-disclosure,.download-settings-details,.mem-optimize-details,
+    .modconfig-path-details,.storage-launcher-import-details) > summary > span[aria-hidden] {
+  width:7px;height:7px;flex:none;border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;transform:rotate(-45deg);
+}
+:is(.settings-detail-disclosure,.download-settings-details,.mem-optimize-details,
+    .modconfig-path-details,.storage-launcher-import-details)[open] > summary > span[aria-hidden] {
+  transform:rotate(45deg);
+}
+#launcherNotesToggle::after {
+  content:"";display:inline-block;width:6px;height:6px;margin:0 3px 1px 7px;
+  border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  transform:rotate(-45deg);
+}
+#launcherNotesToggle[aria-expanded="true"]::after { transform:rotate(45deg); }
+@media (prefers-reduced-motion:reduce) {
+  .launcher-release-fold,#launcherNotesToggle::after { transition:none!important; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce-motion) .settings-toggle-control {
+    transition:background-color .24s var(--fold-ease),opacity .18s;
+  }
+  html:not(.reduce-motion) .settings-toggle-control::after {
+    transition:transform .24s var(--fold-ease),scale var(--press-out);
+  }
+  html:not(.reduce-motion) .settings-toggle-control:enabled:active::after {
+    scale:1.08 .94;
+  }
+  html:not(.reduce-motion) :is(.home-playlist-body,.settings-java-fold) {
+    transition:grid-template-rows var(--fold-time) var(--fold-ease),opacity .24s,
+      margin-top var(--fold-time) var(--fold-ease);
+  }
+  html:not(.reduce-motion) :is(.home-playlist-chevron,
+      #javaInventoryToggle svg,details > summary > span[aria-hidden]) {
+    transition:transform .34s var(--fold-ease);
+  }
+  html:not(.reduce-motion) .launcher-release-fold {
+    transition:grid-template-rows var(--motion-mid) var(--fold-ease),opacity var(--motion-fast) var(--fold-ease);
+  }
+  html:not(.reduce-motion) #launcherNotesToggle::after {
+    transition:transform var(--motion-mid) var(--fold-ease);
+  }
+  html:not(.reduce-motion) .library-version-fold {
+    transition:grid-template-rows .1s var(--fold-ease),opacity .1s;
+  }
+  html:not(.reduce-motion) .library-group-chevron { transition:transform .1s var(--fold-ease); }
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    html:not(.reduce-motion) details:not(.online-guide,.mod-cart-help,.bedrock-content-menu)::details-content {
+      interpolate-size:allow-keywords;block-size:0;overflow:clip;opacity:0;
+      transition:block-size var(--fold-time) var(--fold-ease),opacity .24s,
+        content-visibility var(--fold-time) allow-discrete;
+    }
+    html:not(.reduce-motion) details:not(.online-guide,.mod-cart-help,.bedrock-content-menu)[open]::details-content {
+      block-size:auto;opacity:1;
+    }
+  }
+}
+html.reduce-motion body :is(#pel-button-specificity,button,summary,.btn,.settings-toggle-control),
+html.reduce-motion body summary > span[aria-hidden],
+html.reduce-motion body #launcherNotesToggle::after,
+html.reduce-motion body .settings-toggle-control::after {
+  transition:none!important;
+}

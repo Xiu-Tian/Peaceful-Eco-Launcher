@@ -1,0 +1,349 @@
+/* Java 运行环境页 */
+.side-java-entry{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:1px solid #d7e8df;border-radius:13px;background:rgba(255,255,255,.62);color:#315344;text-align:left;cursor:pointer;font:inherit;transition:background .2s,border-color .2s,transform .2s}
+.side-java-entry:hover{background:rgba(194,242,211,.55);border-color:#b6ddc5;}
+.side-java-entry.active{background:rgba(166,239,188,.28);border-color:#9ed3b2;box-shadow:inset 3px 0 #64bd8b}
+.side-java-glyph{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#d9f4ff,#83cce9);color:#1d6d8b;font-size:14px;font-weight:900;flex:none;box-shadow:0 4px 10px rgba(50,134,164,.14)}
+.side-java-glyph svg{width:19px;height:19px;display:block}
+.side-java-entry b{display:block;font-size:var(--pel-caption);color:#244a36}
+.side-java-entry small{display:block;margin-top:2px;color:#728b7d;font-size:var(--pel-caption)}
+
+/* Java 下载与本机运行环境 */
+#viewJava {
+  --java-control: #fff;
+  --java-line: #d4e5db;
+  --java-selected: #e0f5e9;
+  --java-accent: #237451;
+  --java-tile: #f5f9f7;
+  --java-muted: var(--pel-caption-ink);
+}
+html[data-theme="dark"] #viewJava {
+  --java-control: var(--dark-input);
+  --java-line: var(--dark-line-strong);
+  --java-selected: #254c3e;
+  --java-accent: #99e6bd;
+  --java-tile: #ffffff09;
+}
+html[data-theme-style="liquid"] #viewJava {
+  --java-control: var(--mat-field);
+  --java-line: var(--line);
+  --java-selected: var(--mat-selected);
+  --java-accent: var(--accent);
+  --java-muted: var(--muted);
+}
+.java-hero {
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  background:radial-gradient(ellipse at 80% 0%,rgba(188,240,202,.3),transparent 45%),linear-gradient(115deg,rgba(247,253,249,.96),rgba(235,249,241,.74));
+}
+html[data-theme="dark"] .java-hero {
+  background:radial-gradient(ellipse at 80% 0%,rgba(54,217,138,.13),transparent 48%),linear-gradient(115deg,rgba(28,50,45,.96),rgba(24,43,40,.8));
+  border-color:var(--dark-line)!important;
+}
+.java-hero-copy { position:relative; z-index:1; max-width:62%; }
+.java-hero h1 { margin:5px 0 6px; color:var(--pel-ui-text); line-height:1.1; }
+.java-hero p { margin:0; }
+.java-hero-art {
+  position:absolute;
+  right:0;
+  bottom:0;
+  width:42%;
+  height:95%;
+  object-position:right bottom;
+  object-fit:contain;
+  pointer-events:none;
+}
+.java-icon {
+  display:block;
+  flex:none;
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.java-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+  align-items:start;
+  gap:16px;
+  margin-top:16px;
+}
+.java-layout > .panel { padding:clamp(16px,2cqi,24px); }
+#viewJava .panelhead { min-height:34px; margin-bottom:16px; }
+.java-layout h3, .java-layout .btn { display:inline-flex; align-items:center; gap:8px; }
+.java-layout h3 .java-icon { width:21px; height:21px; color:var(--java-accent); }
+.java-platform { font-variant-numeric:tabular-nums; }
+.java-download-panel { container:java-download / inline-size; }
+.java-form { display:grid; gap:20px; }
+.java-distribution, .java-location {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px 14px;
+}
+.java-field {
+  display:grid;
+  gap:7px;
+  min-width:0;
+  color:var(--pel-ui-text);
+  font-size:var(--pel-body);
+  font-weight:var(--pel-label-weight);
+  line-height:20px;
+}
+#javaMajorChoices {
+  display:grid;
+  grid-auto-columns:minmax(0,1fr);
+  grid-auto-flow:column;
+  gap:7px;
+}
+#javaMajorChoices label { position:relative; cursor:pointer; }
+#javaMajorChoices input {
+  position:absolute;
+  inset:0;
+  margin:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+}
+#javaMajorChoices span {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:42px;
+  white-space:nowrap;
+  color:var(--pel-ui-text);
+  font-weight:var(--pel-heading-weight);
+  background:var(--java-control);
+  border:1px solid var(--java-line);
+  border-radius:var(--pel-ui-radius-control);
+  transition:background-color .15s,border-color .15s,color .15s;
+}
+#javaMajorChoices label:hover span { border-color:var(--control-on); }
+#javaMajorChoices input:checked + span {
+  background:var(--java-selected);
+  border-color:var(--control-on);
+  box-shadow:inset 0 0 0 .5px var(--control-on);
+  color:var(--java-accent);
+}
+#javaMajorChoices input:focus-visible + span {
+  box-shadow:0 0 0 2px var(--java-control),0 0 0 4px var(--button-focus);
+}
+@media (forced-colors:active) {
+  #javaMajorChoices input:checked + span { border:3px solid Highlight; }
+  #javaMajorChoices input:focus-visible + span { outline:2px solid Highlight; }
+}
+.java-form .cs { min-width:0; }
+.java-form .cs-trigger, .java-form input[type="text"] {
+  width:100%;
+  min-width:0;
+  height:39px;
+  padding:0 12px;
+  border:1px solid var(--java-line);
+  border-radius:var(--pel-ui-radius-control);
+  background:var(--java-control);
+  color:var(--ink);
+  font:400 var(--pel-body)/20px var(--pel-font);
+  transition:background-color .16s,border-color .16s;
+}
+.java-form .cs-trigger:is(:hover,:focus-visible):enabled,
+.java-form .cs.open .cs-trigger, .java-form input[type="text"]:focus { border-color:var(--control-on); }
+.java-form .cs-trigger:disabled { color:var(--java-muted); background:var(--java-tile); cursor:default; }
+.java-form .cs-trigger:disabled .cs-caret { display:none; }
+/* Popups are attached to body, outside the page's container and colour tokens. */
+.cs-menu-java-download { padding:4px; border-radius:12px; }
+.cs-menu-java-download .cs-option { border-radius:8px; }
+.cs-menu-java-download .cs-java-vendor-icon { width:20px; height:20px; border-radius:6px; }
+.cs-menu-java-download .cs-java-vendor-icon :is(img,svg) { width:16px; height:16px; }
+.cs-menu-java-download .cs-java-vendor-icon svg { stroke:currentColor; }
+/* Only the monochrome vendor marks need to override the dark theme's image reset. */
+html[data-theme="dark"] .cs-menu-java-download .cs-java-vendor-icon img { filter:invert(1) !important; }
+.cs-menu-java-download .cs-option-copy {
+  grid-template-columns:max-content minmax(0,1fr);
+  column-gap:6px;
+}
+.cs-menu-java-download .cs-option-copy b { font-size:var(--pel-caption); }
+.cs-menu-java-download .cs-option-status { text-align:right; }
+.java-form .cs.open .cs-caret { border-color:var(--java-accent); }
+.java-source-note {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+  font-size:var(--pel-caption);
+  line-height:18px;
+  color:var(--java-muted);
+}
+.java-source-note .java-icon { width:15px; height:15px; margin-top:2px; }
+#javaSourceHint.is-error { color:var(--button-danger-fg); font-weight:var(--pel-heading-weight); }
+.java-location { grid-template-columns:minmax(145px,32%) minmax(0,1fr); align-items:end; }
+.java-path-row, .java-path-label { display:flex; gap:8px; align-items:center; min-width:0; }
+.java-path-label { flex-wrap:wrap; }
+#javaPathReset {
+  margin-left:auto;
+  border:0;
+  padding:0;
+  background:transparent;
+  font:inherit;
+  font-size:var(--pel-caption);
+  color:var(--java-accent);
+  cursor:pointer;
+}
+#javaPathReset:hover { text-decoration:underline; }
+#javaDriveNote { color:var(--java-muted); font-size:var(--pel-caption); font-weight:400; }
+#javaBrowse {
+  flex:none;
+  justify-content:center;
+  width:39px;
+  height:39px;
+  padding:0!important;
+}
+.java-actions {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border-top:1px solid var(--pel-ui-line);
+  padding-top:18px;
+}
+#javaDownloadHint:not(.is-error) { color:var(--java-muted); font-size:var(--pel-body); }
+.java-actions:has(.is-error) { flex-direction:column; align-items:stretch; }
+.java-actions #javaDownloadHint.is-error { margin:0; }
+.java-actions .java-download-btn { justify-content:center; flex:none; min-height:44px; padding:10px 22px!important; }
+.java-scan-panel .panelhead { justify-content:flex-start; flex-wrap:wrap; }
+#javaScanAgain { margin-left:auto; padding:6px 12px!important; min-height:34px; gap:5px; font-size:var(--pel-body); }
+#javaScanAgain .java-icon { width:16px; height:16px; }
+.java-scan-list {
+  display:grid;
+  gap:10px;
+  max-height:max(344px,calc(100vh - 372px));
+  overflow:auto;
+}
+.java-scan-row {
+  cursor:pointer;
+  display:grid;
+  align-items:center;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:8px 11px;
+  padding:13px 14px;
+  border-radius:14px;
+  background:var(--java-tile);
+  border:1px solid var(--pel-ui-line);
+  color:var(--java-muted);
+  font-size:var(--pel-caption);
+}
+.java-scan-logo { width:42px; height:42px; background:#fff; border-radius:11px; }
+@media (hover:hover) and (pointer:fine) {
+  html[data-theme-style="classic"] .java-scan-row:not(.selected):hover {
+    background-color:color-mix(in srgb,var(--java-selected) 42%,var(--java-tile));
+    border-color:color-mix(in srgb,var(--java-accent) 36%,var(--pel-ui-line));
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .java-scan-row {
+    transition:background-color 220ms ease-out,border-color 220ms ease-out;
+  }
+  .java-scan-row:hover { transition-duration:150ms; }
+  .java-scan-logo { transition:transform 220ms cubic-bezier(.2,.8,.2,1); }
+  .java-scan-row:hover .java-scan-logo { transform:translateY(-2px) scale(1.04); }
+}
+html[data-theme="dark"] .java-scan-logo { background:#e3efec; }
+.java-scan-main { display:grid; gap:3px; overflow-wrap:anywhere; }
+.java-scan-title { display:flex; align-items:center; flex-wrap:wrap; gap:3px 8px; }
+.java-scan-title b { color:var(--ink); }
+.java-managed {
+  padding:1px 7px;
+  border-radius:6px;
+  color:var(--java-accent);
+  background:var(--java-selected);
+  font-size:var(--pel-micro);
+  font-weight:var(--pel-heading-weight);
+}
+.java-scan-main small { font-size:var(--pel-caption); }
+.java-scan-row code {
+  grid-column:1 / -1;
+  font:inherit;
+  overflow-wrap:anywhere;
+  user-select:text;
+}
+#viewJava .java-scan-delete { width:32px; min-height:32px; padding:0!important; justify-content:center; }
+.java-scan-delete .java-icon { width:16px; height:16px; }
+.java-scan-empty {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  min-height:200px;
+  gap:5px;
+  padding:30px 18px;
+  border:1px dashed var(--java-line);
+  border-radius:14px;
+  color:var(--java-muted);
+  font-size:var(--pel-body);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.java-scan-empty img { width:48px; margin-bottom:6px; }
+.java-scan-empty b { color:var(--ink); font-size:var(--pel-action); }
+
+@container java-download (max-width:460px) {
+  .java-location { grid-template-columns:136px minmax(0,1fr); gap:9px; }
+  .java-field .cs-trigger, .java-form input[type="text"] { padding-inline:9px; }
+  .java-form { gap:14px; }
+  .java-actions .java-download-btn { padding-inline:15px!important; }
+}
+@container java-download (max-width:370px) {
+  #javaMajorChoices { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-flow:row; }
+  .java-distribution, .java-location { grid-template-columns:minmax(0,1fr); }
+  .java-actions { flex-direction:column; align-items:stretch; }
+}
+@container launcher-main (max-width:755px) {
+  .java-layout { grid-template-columns:minmax(0,1fr); }
+  .java-scan-list { max-height:none; }
+}
+@container launcher-main (min-width:756px) and (max-width:950px) {
+  .java-scan-row { padding:11px; gap:6px 9px; }
+  .java-scan-logo { width:34px; height:34px; }
+}
+@container launcher-main (max-width:550px) {
+  .java-hero-art { display:none; }
+  .java-hero-copy { max-width:none; }
+}
+@media (max-height:710px) {
+  #viewJava .java-hero { min-height:0; padding-block:13px; }
+  .java-layout { gap:12px; margin-top:12px; }
+  .java-layout > .panel { padding-block:14px; }
+  #viewJava .panelhead { margin-bottom:10px; }
+  .java-form { gap:12px; }
+  .java-actions { padding-top:12px; }
+}
+.btn.danger{background:#d9534f!important;border-color:#d9534f!important;color:#fff!important;box-shadow:0 5px 14px rgba(190,62,58,.2)!important}
+.btn.danger:hover{background:#c94642!important;border-color:#c94642!important}
+.java-duplicate-list{display:grid;gap:5px;max-height:180px;overflow:auto;margin:10px 0 2px}
+.java-duplicate-row{padding:7px 9px;border:1px solid #efd9d6;border-radius:8px;background:#fff7f6;color:#9b5b55;font-size:var(--pel-caption);line-height:1.5;overflow-wrap:anywhere}
+.java-required-modal{width:min(560px,100%)}
+.java-required-drive{margin:14px 0 6px}
+.java-required-drive select{width:100%;padding:10px 12px;border:1px solid #dce7e2;border-radius:11px;background:#ffffffd9;color:#26313b;font:inherit}
+.java-required-path{display:block;color:var(--muted);font-size:var(--pel-caption);line-height:1.6;overflow-wrap:anywhere}
+.java-required-actions{flex-wrap:wrap}
+.java-mismatch-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.java-mismatch-actions[hidden]{display:none}
+.java-mismatch-remember{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer}
+.java-mismatch-remember input{accent-color:var(--accent);width:16px;height:16px}
+.java-mismatch-actions .btn.danger{background:#c83c3c!important;border-color:#c83c3c!important;color:#fff!important}
+.java-mismatch-actions .btn.danger:hover{background:#ad2929!important}
+.java-required-drive .cs-trigger{width:100%;min-height:42px}
+.java-required-drive .cs-menu.cs-menu-java-drive{
+  position:static;inset:auto;width:100%;max-height:172px;
+  margin-top:6px;box-shadow:none;
+}
+html[data-theme="dark"] .java-required-drive select{background:rgba(20,31,28,.94);border-color:var(--dark-line-strong);color:var(--dark-ink)}
+html[data-theme="dark"] .java-duplicate-row{background:rgba(95,38,35,.28);border-color:rgba(224,101,92,.24);color:#e6aaa4}
+html[data-theme="dark"] .btn.danger{box-shadow:none!important}
+
+html[data-theme="dark"] .side-java-entry{background:rgba(255,255,255,.04);border-color:var(--dark-line);color:var(--dark-text)}
+html[data-theme="dark"] .side-java-entry:hover,html[data-theme="dark"] .side-java-entry.active{background:rgba(54,217,138,.11);border-color:var(--dark-line-strong)}
+html[data-theme="dark"] .side-java-entry b{color:var(--dark-text)}
+html[data-theme="dark"] .side-java-entry small{color:var(--dark-muted)}

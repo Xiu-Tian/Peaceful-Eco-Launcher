@@ -1,0 +1,33 @@
+{
+  "name": "mc-launcher",
+  "productName": "PEL",
+  "version": "1.4.3-beta",
+  "private": true,
+  "type": "module",
+  "description": "Steam 布局的 Minecraft 启动器",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build-cs.mjs",
+    "setup:vendor": "node scripts/get-webview2.mjs && node scripts/get-roslyn.mjs && node scripts/get-tcc.mjs",
+    "check:release-metadata": "node scripts/check-release-metadata.mjs",
+    "build:ui": "node scripts/build-glass-controls.mjs",
+    "test": "node scripts/check-release-metadata.mjs --built && node scripts/check-gapless-player.mjs && node scripts/check-theme-ripple.mjs --built && node scripts/check-responsive-header.mjs && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-window-frame.ps1",
+    "check:defender": "node scripts/check-release-defender.mjs",
+    "check:release": "node scripts/check-release-metadata.mjs --built && node scripts/check-theme-ripple.mjs --built && node scripts/check-release-defender.mjs --release",
+    "check:language": "node scripts/check-language.mjs --built"
+  },
+  "dependencies": {
+    "@ttqtt/liquid-glass-react": "0.0.2",
+    "quick-liquid": "0.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "skinview3d": "^3.4.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "opencc-js": "1.4.2"
+  },
+  "license": "MPL-2.0"
+}

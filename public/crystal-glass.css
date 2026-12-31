@@ -1,0 +1,894 @@
+/* Crystal uses the desktop or a solid canvas. Keep real game covers, never
+   substitute a decorative landscape when artwork or blur is unavailable. */
+html[data-theme-family="crystal"] #homeDetail > .library-hero {
+  --instance-fallback:none;
+}
+html[data-theme-family="crystal"] #appRoot .account-hero {
+  background:var(--mat-pane)!important;
+}
+/* Use the same cut-out mark with or without desktop blur. Never replace album art. */
+html[data-theme-family="crystal"] :is(
+  .brandmark img, #homeDetail .hero-logo, .first-run-brand img, .first-run-finish-card img,
+  #homeMusicCover[src="assets/logo-mark.png"]
+) {
+  content:url("assets/logo-crystal.svg");
+  --poster-shadow:none;
+  background:transparent;
+  box-shadow:none;
+  filter:none;
+}
+/* The crystal SVG has less transparent margin than the PNGs. Keep the same
+   centered 42px sidebar box while matching the visible size of the mark. */
+html[data-theme-family="crystal"] .sidebar .brandmark img {
+  transform:scale(.84);
+}
+/* Neutral backing below the labels, live displacement above them. */
+html[data-theme-family="crystal"] :is(.steam-topnav,#detailTabs) {
+  position:relative;
+  isolation:isolate;
+}
+.crystal-lens-clip {
+  position:absolute;
+  inset:0 auto 0 0;
+  overflow:clip;
+  z-index:-1;
+  pointer-events:none;
+}
+.crystal-lens-clip > div {
+  border-radius:999px;
+  background:linear-gradient(150deg,#ffffff66,#ffffff33 56%,#ffffff52);
+  transition:scale var(--motion-fast) var(--motion-ease);
+}
+/* Keep the dark preview label legible over dark desktops. */
+html[data-crystal-light-ink] .crystal-lens-clip > div {
+  background:linear-gradient(150deg,#ffffff91,#ffffff70 56%,#ffffff80);
+}
+.crystal-lens-clip > .settling {
+  opacity:0;
+  transition:translate var(--press-out),scale var(--press-out),opacity ease-in-out;
+  transition-duration:480ms;
+}
+html[data-theme-family="crystal"] .tab-drag-lens {
+  --lens-shadow:#00000012;
+  --lens-contact:#0000000d;
+  --lens-reflection:#ffffff19;
+  --lens-wash:transparent;
+  --lens-edge:#ffffff66;
+}
+/* Switch ink with the preview target instead of fading through grey. */
+html[data-theme-family="crystal"] [data-lens-drag] > :is(.steam-tab,.instance-tab) {
+  transition:none;
+}
+@property --crystal-tab-glint {
+  syntax:"<percentage>";
+  inherits:false;
+  initial-value:-40%;
+}
+@keyframes crystal-tab-glide {
+  to { --crystal-tab-glint:140%; }
+}
+/* Neutral ink and silver controls also belong to Crystal's solid fallback.
+   Leave system contrast/forced colors, status colors and artwork alone. */
+@media not ((prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-family="crystal"] #homeMusicVolumePanel {
+    --volume-fill:var(--crystal-track);
+    --volume-track:var(--mat-seek-rail);
+  }
+  html[data-theme-family="crystal"] #homeMusicVolume::-webkit-slider-thumb {
+    background:var(--mat-seek-knob);
+    border:0;
+    box-shadow:var(--mat-seek-shadow);
+  }
+  html[data-theme-family="crystal"][data-theme="light"] {
+    --crystal-ink:#080f1b;
+    --crystal-muted:#182536;
+    --crystal-link:#102e50;
+    --ink:var(--crystal-ink);
+    --muted:var(--crystal-muted);
+    --accent:var(--crystal-link);
+    --line:#1c34542e;
+    --mat-canvas:#e6ebf3;
+    --mat-field:#233d600d;
+    --mat-tile:#233d6008;
+    --mat-hover:#ffffff88;
+    --mat-solid:#f5f7fc;
+    --mat-sheet:#f6f9fff2;
+    --mat-backdrop:#09132452;
+    --mat-focus:#204977;
+    --mat-nav-ink:var(--ink);
+    --mat-accent-line:#243f626b;
+    --mat-selected:#f6f9ff;
+    --mat-lens:linear-gradient(145deg,#fff,#dce6f4);
+    --mat-action-bg:#f9fbff;
+    --mat-action-hover:#fff;
+    --mat-action-pressed:#d4deed;
+    --mat-action-ink:var(--ink);
+    --mat-action-wash:#edf3ff80;
+    --mat-quiet-bg:#ebf0f7;
+    --mat-quiet-hover:#fff;
+    --mat-quiet-pressed:#dfe6f0;
+    --button-primary-bg:var(--mat-action-bg);
+    --button-primary-fg:var(--mat-action-ink);
+    --button-primary-hover:var(--mat-action-hover);
+    --button-primary-pressed:var(--mat-action-pressed);
+    --button-secondary-bg:var(--mat-quiet-bg);
+    --button-secondary-fg:var(--mat-nav-ink);
+    --button-secondary-hover:var(--mat-quiet-hover);
+    --button-disabled-bg:#e5ebf4;
+    --button-disabled-fg:#40516a;
+    --button-border:var(--line);
+    --mat-action-shadow:inset 0 1px 1px #ffffffb3,inset 0 -1px 2px #243f6224,
+      0 0 0 1px #243f6226,0 4px 10px -3px #13274838;
+    --mat-quiet-shadow:inset 0 1px 1px #ffffffc4,0 1px 2px #13274817,0 4px 9px -4px #142d5238;
+    --button-focus:var(--mat-focus);
+    --press-tint:#2b41611c;
+    --control-on:#304d73;
+    --control-checked:var(--control-on);
+    --crystal-track:#405c80;
+    --mat-seek-rail:#172d4b33;
+    --mat-seek-fill:linear-gradient(90deg,#405c80,#809ec8);
+    --mat-seek-knob:linear-gradient(155deg,#fff 20%,#eef4ff 66%,#bed0eb);
+    --mat-seek-shadow:0 0 0 1px #20395959,0 2px 5px #08173652;
+  }
+  html[data-theme-family="crystal"] #settingsStartup {
+    --mem-label:var(--muted);
+    --mem-system:#283d5a;
+    --mem-game:#8ba8d2;
+    --mem-dot:#ebf2ff;
+    --mem-neutral:#f1f6ffa1;
+    --mem-thumb:var(--mat-lens);
+  }
+  html[data-theme-family="crystal"] #saveHint { color:var(--accent); }
+  html[data-theme-family="crystal"] #detailTabs .instance-tab.active::before { border-color:var(--tile-edge); }
+  html[data-theme-family="crystal"] .manage-cover .manage-badge {
+    background:color-mix(in srgb,var(--crystal-ink) 72%,transparent);
+    color:var(--mat-solid);
+  }
+  html[data-theme-family="crystal"] #homeDetail .news-card small { color:var(--muted); }
+  html[data-theme-family="crystal"] #homeDetail #paneNews :is(summary,a) { color:var(--accent); }
+  html[data-theme-family="crystal"] #homeDetail .news-thumb { background-image:var(--mat-lens); }
+  html[data-theme-family="crystal"] #homeDetail .news-thumb span {
+    color:#fff;
+    background:#041826b8;
+    text-shadow:none;
+  }
+  html[data-theme-family="crystal"] #homeOverview .home-featured:not(.resource-hero) .home-featured-badge {
+    background:#101d35a8!important;
+  }
+  html[data-theme-family="crystal"] #appRoot :is(
+    .ov-info-icon,.account-icon-third-party,.online-guide-role.host,.online-guide-steps li > span
+  ) {
+    background:var(--mat-quiet-bg);
+    color:var(--accent);
+    border-color:var(--tile-edge);
+  }
+  html[data-theme-family="crystal"] #appRoot :is(
+    .lib-cover,.home-featured-image,.home-featured:not(.resource-hero)
+  ) {
+    background-color:#ced9eb;
+  }
+  html[data-theme-family="crystal"] #appRoot .lib-cover {
+    background-image:var(--mat-lens);
+    color:var(--accent);
+  }
+  html[data-theme-family="crystal"] .resource-category::before { background:var(--line); }
+  html[data-theme-family="crystal"] .resource-category.active::before { background:var(--accent); }
+  html[data-theme-family="crystal"] :is(
+    .resource-target-option.selected,.skin-cape.active,.skin-library-item.active,.skin-library-item:enabled:hover
+  ) {
+    background:var(--mat-lens);
+    border-color:var(--mat-accent-line);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"] .resource-target-option.selected .resource-target-check {
+    border-color:var(--control-on);
+  }
+  html[data-theme-family="crystal"] .wiz-card p { color:var(--muted); }
+  html[data-theme-family="crystal"] #viewTasks .task-bar i:not(.error,.indeterminate,.done) {
+    background:var(--mat-seek-fill);
+  }
+}
+
+@media not ((prefers-reduced-transparency:reduce) or (prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-family="crystal"][data-crystal-glass] {
+    --button-neutral-bg:transparent;
+    --button-neutral-hover:var(--mat-hover);
+    --button-ghost-hover:var(--mat-hover);
+    --button-disabled-bg:#f2f6ff30;
+    --button-disabled-fg:var(--muted);
+    --button-border:var(--tile-edge);
+    /* Shared tint, never opacity on the window or its contents. */
+    --crystal-wash-alpha:calc(100% - clamp(20%,var(--crystal-transparency,78%),100%));
+    --crystal-base:249 251 255;
+    --mat-pane:transparent;
+    --mat-rail:transparent;
+    --mat-bar:transparent;
+    --mat-tile:#ffffff29;
+    --mat-field:#ffffff33;
+    --mat-hover:#ffffff52;
+    --mat-selected:#ffffff94;
+    --mat-lens:linear-gradient(145deg,#ffffffcf,#ffffff87 54%,#f1f6ffa3);
+    --mat-hero:none;
+    --mat-sheen:none;
+    --mat-edge:#ffffff6e;
+    --mat-glint:#ffffff99;
+    --tile-edge:#ffffff61;
+    /* The top bar also paints this rim on its optical layer. Leave the
+       lower edge to the soft shadow so it never gets a double dark stroke. */
+    --island-rim:inset 0 1px 0 var(--mat-glint),inset 1px 0 0 #ffffff46,
+      inset -1px 0 0 #ffffff2b;
+    --island-shadow:0 8px 20px -9px #071f3842;
+    --tile-shadow:inset 0 1px 0 var(--tile-edge),0 2px 5px -3px #0b233e36;
+    --mat-optics-rim:var(--island-rim);
+    --mat-quiet-bg:#ffffff4a;
+    --mat-quiet-hover:var(--mat-hover);
+    --mat-quiet-pressed:#dee9fa69;
+    --mat-quiet-edge:var(--mat-edge);
+    --mat-quiet-sheen:var(--mat-sheen);
+    --mat-quiet-shadow:var(--tile-shadow);
+    --mat-action-bg:#ffffff9e;
+    --mat-action-hover:#ffffffc9;
+    --mat-action-pressed:#e2edff99;
+    --mat-action-edge:#ffffffc4;
+    --mat-action-sheen:linear-gradient(155deg,#ffffff70,transparent 52%,#ffffff30);
+    --mat-action-shadow:var(--island-rim),0 1px 2px #13274824,0 4px 12px -5px #142d5257;
+  }
+
+  /* Leave --page-canvas intact for startup, recovery and opaque dialogs.
+     Only the WebView canvas is clear. Never fade the whole window. */
+  html[data-theme-family="crystal"][data-crystal-glass],
+  html[data-theme-family="crystal"][data-crystal-glass] body,
+  html[data-theme-family="crystal"][data-crystal-glass] body #appRoot,
+  html[data-theme-family="crystal"][data-crystal-glass="desktop"] body .wallpaper {
+    background:transparent!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body .wallpaper::after {
+    content:none;
+  }
+  /* The system still blurs the desktop at 100%, but PEL adds no color. */
+  html[data-theme-family="crystal"][data-crystal-glass="desktop"] body .wallpaper::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:rgb(var(--crystal-base) / var(--crystal-wash-alpha));
+  }
+  /* Keep reflections on the glass. Foreground contrast comes from the
+     selected ink color, without a halo around text or navigation icons. */
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .account-status:not(.error,.pending),.account-features,.panelnote,#storeLatest,
+    .mem-total,.mem-stat,.mem-modes span,.hardware-tile strong small,.task-dest
+  ) {
+    color:var(--muted);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .hardware-tile strong small { opacity:1; }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .mem-slider-row b,.task-title,.task-stats .stat b,.home-game-card
+  ) { color:var(--ink); }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .task-history-empty,.hardware-live,#resourceJumpPage,.online-guide-summary-icon
+  ) { border-color:var(--line); }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .window-control-divider { background:var(--line); }
+  /* A little local reflection behind dense copy; never tint the sticky bars. */
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .resource-card,.account-login-card,.detail-side > .panel,.home-update-stack,.home-music-stack
+  ) { --mat-pane:#ffffff1c; }
+  @media (prefers-reduced-motion:no-preference) {
+    /* A normal click moves the button's own fill. Paint its brief glints
+       on that same surface so they travel with it even on a fast reversal. */
+    html[data-theme-family="crystal"]:not(.reduce-motion) #appRoot :is(.steam-tab,.instance-tab).active::before {
+      background:
+        radial-gradient(36% 2.5px at var(--crystal-tab-glint) top,#fff,transparent),
+        radial-gradient(36% 2.5px at calc(100% - var(--crystal-tab-glint)) bottom,#fff,transparent),
+        var(--mat-lens) border-box no-repeat!important;
+      animation:crystal-tab-glide .46s ease-out;
+    }
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .library-item.active,.store-platform-thumb,.profile.profile-active
+  ) { border-color:var(--tile-edge)!important; }
+
+  /* Keep the edge reflections behind controls but above the desktop. */
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview .panel.glass:has(> .crystal-optics) {
+    position:relative;
+    isolation:isolate;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .sidebar:has(> .crystal-optics) {
+    isolation:isolate;
+  }
+
+  /* Keep the desktop visible through both sticky bars. */
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .main {
+    border-radius:calc(25px + var(--bleed-start)) calc(25px + var(--bleed-end)) 0 0;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .topbar::before {
+    content:none;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .instance-tabs,.browser-toolbar,.online-hero-badge
+  ) {
+    backdrop-filter:none!important;
+  }
+  /* Fade and clip the moving page, not the glass. An exit-crossing timeline
+     tracks the full height of its subject even for very long lists. The
+     measured insets follow the real navigation heights at every DPI. */
+  @supports (animation-timeline:view(block 12px 0px)) and (animation-range:exit-crossing) {
+    @keyframes crystal-page-edge {
+      from, to {
+        mask-image:linear-gradient(transparent calc(50% - 12px),black 50%);
+        mask-size:100% 200%;
+        mask-repeat:repeat-x;
+        mask-clip:no-clip;
+      }
+      from { mask-position:0 100%; clip-path:inset(-12px -32px -32px); }
+      to { mask-position:0 0; clip-path:inset(calc(100% - 12px) -32px -32px); }
+    }
+    html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(.topbar,.settings-jumpnav) {
+      backdrop-filter:none!important;
+    }
+    html[data-theme-family="crystal"][data-crystal-glass="desktop"] #appRoot .topbar > .island-optics > .ql-lens {
+      display:none;
+    }
+    html[data-theme-family="crystal"][data-crystal-glass] #appRoot #viewSettings > .settings-unified {
+      --crystal-cutoff:calc(var(--settings-nav-top) + var(--settings-jumpnav-height,42px));
+    }
+    /* Settings clips its children separately; only its parent should slide. */
+    html[data-theme-family="crystal"] .view:not(#viewSettings) {
+      --crystal-enter:var(--view-enter,none);
+    }
+    html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+      .main > .view:not(#viewSettings), #viewSettings > .library-hero, #viewSettings > .settings-unified
+    ) {
+      animation:crystal-page-edge linear forwards,var(--crystal-enter,none) !important;
+      animation-timeline:view(block calc(var(--crystal-cutoff,var(--topbar-height,72px)) + 12px) 0px),auto !important;
+      animation-range:exit-crossing,normal !important;
+    }
+  }
+
+  /* No per-button blur. Over artwork, keep the original contrast wash. */
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .btn.primary,.resource-install,.account-row-login,#homeMusicPlay
+  ) {
+    --mat-frost:none;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .chip.active,.resource-version-chip.active,.account-tab.active,[data-in-cart="true"],
+    .resource-favorite-toggle[aria-pressed="true"],.account-row-menu-btn.menu-open,
+    .loader-addon-options button[aria-pressed="true"]
+  ) {
+    --mat-action-bg:var(--mat-selected);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] :is(
+    .profile-tabs button[aria-selected="true"],.skin-variant-picker button.selected,.mod-cart-mode button[aria-pressed="true"]
+  ) { --mat-quiet-bg:var(--mat-selected); }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewSettings :is(
+    .language-options label:has(:checked),.pel-space-item:has(:checked)
+  ) {
+    --button-secondary-bg:var(--mat-selected);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewJava { --java-tile:transparent; }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewTasks .task-bar { --mat-field:var(--line); }
+  /* Some pickers are moved to body. Keep their ink independent of the
+     desktop and frost only the floating layer, never each option. */
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .cs-menu,.wiz-select-menu,.account-menu,.storage-directory-menu,.library-action-menu,
+    .storage-drive-menu,.skin-account-options,.bedrock-content-menu > div,.invite-paste-menu,
+    .home-music-volume-panel,.mod-cart-help-body
+  ) {
+    --ink:var(--crystal-ink);
+    --muted:var(--crystal-muted);
+    --accent:var(--crystal-link);
+    --picker-muted:var(--muted);
+    --picker-accent:var(--accent);
+    --picker-hover:#ffffff52;
+    --picker-tint:var(--mat-selected);
+    --crystal-popup:#eff5ff91;
+    --volume-surface:var(--crystal-popup);
+    color:var(--ink)!important;
+    background:linear-gradient(145deg,#fff4,transparent 46%,#ffffff18) var(--crystal-popup)!important;
+    backdrop-filter:blur(16px) saturate(148%)!important;
+    border-color:var(--mat-edge)!important;
+    box-shadow:var(--island-rim),0 10px 28px -6px #07183152!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .account-menu,.storage-directory-menu,.storage-drive-menu,.skin-account-options,
+    .bedrock-content-menu,.invite-paste-menu
+  ) button:not(.danger,.is-danger) {
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .account-menu,.storage-directory-menu,.library-action-menu
+  ) button:is(.danger,.is-danger) {
+    color:#630d18;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .account-menu,.storage-directory-menu,.storage-drive-menu,.skin-account-options,
+    .bedrock-content-menu,.invite-paste-menu
+  ) button:enabled:is(:hover,:focus-visible) {
+    background:var(--picker-hover)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .storage-drive-menu,.skin-account-options
+  ) button:is(.selected,[aria-selected="true"]) {
+    background:var(--picker-tint)!important;
+  }
+
+  /* A narrow top glint, not a white outline. Darken only the local reading
+     surface with light ink; detached sheets always use their own dark ink. */
+  html[data-theme-family="crystal"][data-crystal-glass] {
+    --fold-glass:linear-gradient(145deg,#ffffff36,#f4faff0f 57%,#ffffff1f);
+    --fold-rim:inset 0 1px 0 #ffffff70,inset 0 -1px 0 #19345112;
+    --fold-item:#ffffff18;
+  }
+  html[data-crystal-glass][data-crystal-light-ink] #appRoot > :is(.sidebar,.main) {
+    --fold-glass:linear-gradient(145deg,#ffffff12,#142b442b 51%,#0e203629);
+    --fold-rim:inset 0 1px 0 #ffffff46,inset 0 -1px 0 #08152429;
+    --fold-item:#11273e24;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .server-card-full > div {
+    border-color:var(--tile-edge);
+    color:var(--muted);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .server-card-full summary {
+    color:var(--accent);
+  }
+
+  /* Blur the underlying page directly, not a full-window backdrop nested
+     behind another backdrop. Even if WebView skips the sheet's filter,
+     page text cannot show through in focus. Exclude in-page dialogs. */
+  html[data-theme-family="crystal"][data-crystal-glass] body:has(
+    > .modalback.open, > dialog[open],
+    > :is(.wizback,.skinback,.resource-modalback,.resource-targetback,.mod-cart-back,
+          .mod-favorites-back,.modpack-import-back,.modpack-drop-overlay):not([hidden])
+  ) > #appRoot {
+    filter:blur(8px);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body > :is(
+    .modalback,.wizback,.skinback,.resource-modalback,.resource-targetback,.mod-cart-back,
+    .mod-favorites-back,.modpack-import-back,.modpack-drop-overlay
+  ),
+  html[data-theme-family="crystal"][data-crystal-glass] body > dialog::backdrop {
+    backdrop-filter:none;
+  }
+
+  /* Only expose an acknowledged native backdrop. Never show partially
+     initialized content through the scan card, even with motion disabled. */
+  html[data-theme-family="crystal"][data-crystal-glass="desktop"] .startup-lock:not(.is-error) {
+    background:transparent;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass="desktop"] body:has(> .startup-lock:not([hidden],.is-error)) > #appRoot {
+    visibility:hidden;
+  }
+
+  /* Keep the darker ink and denser wash local to the floating sheet.
+     Recovery and the solid fallback retain an opaque canvas. */
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .glass[role="dialog"],dialog.modal,.loader-confirm,.error-notice-dialog,.modpack-drop-card,
+    .startup-lock:not(.is-error) .startup-card
+  ) {
+    /* 20–100% transparency maps to 92–56% tint for readable dark text. */
+    --mat-sheet:rgb(239 245 255 / calc(56% + .45 * var(--crystal-wash-alpha)));
+    --mat-sheen:linear-gradient(150deg,#ffffff42,transparent 42%,#f4f9ff1a);
+    --mat-polish:var(--island-rim);
+    --ink:var(--crystal-ink);
+    --muted:var(--crystal-muted);
+    --accent:var(--crystal-link);
+    --pel-caption-ink:var(--muted);
+    --button-secondary-fg:var(--ink);
+    --mat-focus:var(--accent);
+    --button-focus:var(--accent);
+    --glass2:var(--mat-field);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .error-notice-dialog {
+    --notice-panel:var(--mat-field);
+    --notice-line:var(--line);
+    --notice-ink:var(--ink);
+    --notice-copy:var(--muted);
+    --notice-muted:var(--muted);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(.loader-confirm,.error-notice-dialog) {
+    background:var(--mat-sheen) var(--mat-sheet);
+    backdrop-filter:var(--mat-blur);
+    border-color:var(--mat-edge);
+    box-shadow:var(--mat-polish),var(--mat-float);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .mod-favorites-back,
+  html[data-theme-family="crystal"][data-crystal-glass] dialog::backdrop {
+    background:var(--mat-backdrop);
+  }
+
+  /* Cards inside a sheet only need a reflection. Keep status colors and
+     selected rows distinct, and don't blur list contents again. */
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-card,.wiz-addon,.wiz-addon-combo,.wiz-mod,.wiz-candidate-item,
+    .storage-list,.storage-launcher-import,.storage-launcher-import-entry,
+    .storage-launcher-import-row:not(.is-invalid),.modpack-import-meta,.modconfig-file-row,
+    .mod-cart-footer,.resource-download-target,.resource-dependency-row,.resource-target-option,
+    .skin-library-item,.skin-cape,.skin-file-btn,.skin-preview
+  ) {
+    background:var(--mat-field);
+    color:var(--ink);
+    border-color:var(--tile-edge);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-item,.wiz-card,.wiz-addon:not(.disabled),.wiz-candidate-item,
+    .storage-launcher-import-entry,.modconfig-file-row,.resource-target-option,
+    .skin-library-item,.skin-cape,.skin-file-btn
+  ):not(:disabled):hover {
+    background:var(--mat-hover);
+    border-color:var(--mat-accent-line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-card.active,.wiz-addon.active,.wiz-candidate-item.active,
+    .modconfig-file-row.is-selected,.resource-target-option.selected,.skin-library-item.active,.skin-cape.active
+  ) {
+    background:var(--mat-selected);
+    border-color:var(--mat-accent-line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body .resource-dependency-row.is-missing {
+    background:#fff1dca6;
+    border-color:#9c5e214d;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-ico,.wiz-dir-option-icon,.storage-row-icon,.storage-feature-icon,.storage-default-badge
+  ) {
+    background:var(--mat-hover);
+    color:var(--accent);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-addon-combo span,.wiz-candidate-item small,.wiz-dir-option-copy small,
+    .storage-modal .resource-target-head p,.storage-row-path,.storage-row-capacity,
+    .resource-modal-desc,.resource-target-option small,.resource-dependency-row:not(.is-missing) small,
+    .skin-field label,.skin-library-item small,.modpack-import-meta small
+  ) { color:var(--muted); }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz-head h3,.wiz-item b,.wiz-addon-row b,.wiz-card b,.wiz-select-trigger,.wiz-candidate-item b,
+    .resource-modal-head h3,.storage-modal h3,.skin-head h3
+  ) { color:var(--ink); }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .mod-favorite-copy,.mod-cart-panel,.resource-modal,.modal.glass
+  ) :is(.mod-name-cn,.mod-name-en,.mod-name-only) { color:var(--ink); }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(.glass[role="dialog"],dialog) .cs-caret {
+    border-color:var(--muted);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] body :is(
+    .wiz,.glass[role="dialog"],dialog
+  ) :is(input,textarea)::placeholder {
+    color:var(--muted);
+    opacity:1;
+  }
+
+  /* The actual select control is often generated after a page opens. */
+  html[data-theme-family="crystal"][data-crystal-glass] :is(
+    #homeDetail,#wiz,.glass[role="dialog"],dialog
+  ) :is(
+    .cs-trigger,.wiz-select-trigger,.wiz-search input,.wiz-field input,select,
+    .vs-rename-control input,.export-fields input,.keybind-action-row input,.modconfig-scan-tools input,
+    .modpack-import-name input,.mod-cart-footer input:not([type="checkbox"],[type="radio"]),
+    .storage-add-row input,.storage-drive-button,#skinAccountTrigger,#loaderNameRow input
+  ) {
+    background:var(--mat-field)!important;
+    color:var(--ink)!important;
+    border-color:var(--tile-edge)!important;
+    box-shadow:var(--tile-shadow)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] :is(
+    #homeDetail,#wiz,.glass[role="dialog"],dialog
+  ) :is(.cs-trigger,.wiz-select-trigger,input:not([type="checkbox"],[type="radio"])):focus-visible {
+    outline:2px solid var(--mat-focus);
+    outline-offset:2px;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .settings-env-card,.pel-space-overview > div,.account-row:not(.current,:hover),
+    .online-hero-badge,.online-address-box,
+    .task-stats .stat,.task-history-kind
+  ) {
+    background:transparent;
+    border-color:var(--tile-edge);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .online-field input,.online-field textarea,.settings-panel .field select,
+    .loader-fields .cs-trigger
+  ) {
+    background:transparent!important;
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .library-search,.resource-search,.account-input-wrap,.account-select-wrap,.resource-filter,
+    .settings-panel .cs-trigger,.online-field input,.online-field textarea
+  ):focus-within {
+    outline:2px solid var(--mat-focus);
+    outline-offset:2px;
+  }
+
+  /* Legacy controls use their own solid palette instead of material tokens. */
+  html[data-theme-family="crystal"][data-crystal-glass] .online-guide {
+    --mat-guest:var(--accent);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewSettings .settings-env-card {
+    --env-card-ink:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(input,textarea)::placeholder {
+    color:var(--muted);
+    opacity:1;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .online-guide-safety b {
+    color:#381c00;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .store-card .name,.account-login-card h2,#viewSettings .settings-panel .field > label
+  ) {
+    color:var(--ink)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .library-group-toggle small {
+    background:transparent;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .side-tools > .side-tool-button {
+    --shortcut-tile:transparent;
+    --shortcut-ink:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .side-tools,.profile:not(.profile-active),.library-search,.resource-search,.resource-filter,
+    .account-input-wrap,.account-select-wrap,.settings-panel .cs-trigger,
+    .settings-panel input:is([type="text"],[type="number"],[type="password"]),.settings-panel textarea
+  ) {
+    border-color:var(--tile-edge)!important;
+    box-shadow:var(--tile-shadow)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview .home-update-stack {
+    --tool-accent:var(--accent);
+    --tool-line:var(--line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview :is(
+    .home-tool-icon,.home-notice-icon,.hardware-live,#aboutTag
+  ) {
+    background:transparent;
+    color:var(--accent);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview :is(
+    .home-section-heading h2,.home-notice-heading h3,.hardware-tile strong,.home-playlist-pane-title,.home-playlist-track
+  ) {
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview .home-music-stack {
+    --secondary:var(--muted);
+    --track:var(--line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview .home-playlist-album {
+    background:transparent;
+    border-color:var(--tile-edge);
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview :is(.home-playlist-album,.home-playlist-track):is(:hover,.active) {
+    background:var(--mat-selected);
+    color:var(--accent);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeOverview .home-playlist-body :is(small,.home-playlist-track-play span) {
+    color:var(--muted);
+  }
+
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .window-control:not(:hover) {
+    color:var(--ink);
+  }
+  html .crystal-row .crystal-ink:not([hidden]) {
+    display:flex;
+    gap:2px;
+    padding:3px;
+    border:1px solid var(--tile-edge,transparent);
+    border-radius:999px;
+    background:#24365316;
+    box-shadow:var(--tile-shadow);
+  }
+  html .crystal-row .crystal-ink button {
+    padding:7px 14px;
+    border:0;
+    border-radius:inherit;
+    background:transparent;
+    color:var(--muted);
+    font:600 var(--pel-caption)/1.4 var(--pel-font);
+    cursor:pointer;
+  }
+  html[data-crystal-glass] .crystal-ink button:hover { background:var(--mat-hover); }
+  html .crystal-row .crystal-ink button[aria-pressed="true"] {
+    background:var(--mat-lens);
+    color:var(--crystal-ink,var(--ink));
+    box-shadow:var(--mat-polish),0 1px 4px #0c20382b;
+  }
+  html[data-crystal-glass] .crystal-ink button:focus-visible {
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+  /* Invert the thumb as well as moving it so the two states remain distinct
+     even against white wallpaper. Preserve the native hit target and motion. */
+  html[data-theme-family="crystal"][data-crystal-glass] .settings-toggle-control {
+    background:#152a4733;
+    box-shadow:inset 0 0 0 1px #152a472b,0 1px 0 #ffffff70;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .settings-toggle-control:checked {
+    background:var(--mat-selected);
+    box-shadow:var(--mat-polish),0 0 0 1px var(--mat-accent-line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] .settings-toggle-control:checked::after {
+    background:linear-gradient(140deg,#4d6587,#1a2d47);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewSettings :is(.settings-toggle-control,.settings-jumpnav a):focus-visible {
+    outline-color:var(--mat-focus);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewSettings :is(
+    .mem-modes,.language-options label:not(:hover,:has(:checked))
+  ) {
+    background:var(--mat-field);
+    border-color:var(--tile-edge);
+    box-shadow:var(--tile-shadow);
+  }
+
+  /* Instance cover: renderVersionHeroBackground supplies the image separately.
+     Keep contrast under the copy, not a white veil over the entire scene. */
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail > .library-hero {
+    --mat-photo-wash:linear-gradient(100deg,#071328e3,#0d1b33b8 43%,#0b183289 62%,transparent 94%);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail > .library-hero::after {
+    content:none;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail > .library-hero:not([data-banner-source="version-note"]) {
+    background-color:transparent!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail [data-banner-source="version-note"] .hero-copy {
+    --ink:#fff;
+    --muted:#f2f9ff;
+    --accent:#e4efff;
+    text-shadow:0 1px 4px #03162499;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail #heroVersion:not(:empty) {
+    color:var(--muted);
+    border-color:#ffffff70;
+    background:#0821304d;
+  }
+
+  /* Retain each release image, including Bedrock artwork. Only the tiny
+     version badge sits on a contrast backing. The article isn't a button. */
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail :is(
+    .news-card,.version-folder-row,.vs-card,.vs-control select,.manage-row:not(.disabled),.manage-card
+  ) {
+    background:transparent;
+    border-color:var(--tile-edge);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail .news-card {
+    transform:none;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail .news-card strong {
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail .news-original > summary:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail #instanceInfo .info-line {
+    border-color:var(--line);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail #instanceInfo .info-line strong {
+    color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail :is(
+    .version-folder-row,.vs-card-head b,.vs-row-main b,.vs-control select,.manage-card-body b,.manage-row:not(.disabled) .manage-main b
+  ) { color:var(--ink); }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail :is(
+    .detail-description p,.news-card small,.news-card p,.version-folder-row small,.vs-card-head small,.vs-row-main small,.vs-path,
+    .manage-card-body small,.manage-main small:not(.mod-update-available,.manage-disabled-hint)
+  ) { color:var(--muted); }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail :is(.version-folder-row,.manage-row:not(.disabled),.manage-card):hover {
+    background:var(--mat-hover);
+    border-color:var(--mat-edge);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail #paneManage {
+    --mod-manage-card-bg:transparent;
+    --mod-manage-card-border:var(--tile-edge);
+    --mod-manage-card-hover:var(--mat-hover);
+    --mod-manage-name:var(--ink);
+    --mod-manage-muted:var(--muted);
+    --mod-manage-action-bg:var(--mat-field);
+    --mod-manage-action-text:var(--ink);
+    --mod-manage-action-hover:var(--mat-hover);
+    --mod-manage-action-border:var(--tile-edge);
+    --mod-manage-accent:var(--accent);
+    --mod-manage-disabled-bg:#8192a721;
+    --mod-manage-disabled-name:var(--muted);
+    --mod-manage-disabled-hint:var(--muted);
+    --mod-manage-disabled-border:var(--line);
+    --mod-manage-danger-bg:#d96b602e;
+    --mod-manage-danger:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #paneExport {
+    --mat-nav-ink:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail :is(
+    .manage-cover:not(:has(img)),.bedrock-content-icon,.bedrock-empty-icon,.bedrock-translation-retry
+  ),
+  html[data-theme-family="crystal"][data-crystal-glass] #viewResource :is(
+    .resource-server-check,.resource-downloads small
+  ) {
+    background:var(--mat-field);
+    color:var(--accent);
+    border-color:var(--tile-edge);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail .bedrock-content-row {
+    background:var(--mat-tile);
+    border-color:var(--tile-edge);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #homeDetail .bedrock-content-row:hover {
+    background:var(--mat-hover);
+  }
+  @container launcher-main (max-width:720px) {
+    html[data-theme-family="crystal"][data-crystal-glass] #homeDetail > .library-hero {
+      --mat-photo-wash:linear-gradient(100deg,#071328e0,#0d1b33bd 72%,#0b183261);
+    }
+  }
+
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .account-hero {
+    box-shadow:var(--mat-lift)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(
+    .resource-side-chip,.online-guide-summary-icon,.online-hero-icon
+  ) {
+    background:transparent;
+    color:var(--accent);
+    box-shadow:var(--tile-shadow);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewJava .java-form :is(.cs-trigger,input[type="text"]) {
+    border-color:var(--tile-edge)!important;
+    box-shadow:var(--tile-shadow)!important;
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #appRoot .cs-caret {
+    border-color:var(--ink);
+  }
+  html[data-theme-family="crystal"][data-crystal-glass] #viewJava .java-form :is(.cs-trigger,input[type="text"]):focus-visible {
+    outline:2px solid var(--mat-focus);
+    outline-offset:2px;
+  }
+
+  /* The user's ink choice is local to desktop-facing surfaces. Keep the
+     same glass, transparency, cover art and dark labels on white controls. */
+  html[data-crystal-glass][data-crystal-light-ink] #appRoot > :is(.sidebar,.main) {
+    --ink:#fff;
+    --muted:#f1f5ff;
+    --accent:#e5efff;
+    --pel-ui-text:var(--ink);
+    --pel-ui-muted:var(--muted);
+    --pel-caption-ink:var(--muted);
+    --pel-ui-accent:var(--accent);
+    --button-secondary-fg:var(--ink);
+    --button-disabled-fg:var(--muted);
+    --mat-focus:var(--ink);
+    --button-focus:var(--ink);
+    color:var(--ink);
+  }
+  html[data-crystal-glass][data-crystal-light-ink] #viewOnline .online-card-icon { color:var(--accent); }
+  html[data-crystal-glass][data-crystal-light-ink] #viewOnline .online-guide-safety b { color:#ffebba; }
+  html[data-crystal-glass][data-crystal-light-ink] #appRoot :is(
+    .btn.primary,.resource-install,.home-featured-action,.account-row-login:not(.current),[data-in-cart="true"],
+    :not([data-lens-drag]) > :is(.steam-tab,.instance-tab).active,
+    .library-item.active,.profile-active,.account-tab.active,.account-row.current,
+    .theme-option.active,.store-platform-option.is-active,.resource-category.active,.chip.active,
+    .resource-card-icon.is-icon-fallback,.language-options label:has(:checked),.mem-modes input:checked + span,
+    .pel-space-item:has(:checked),.profile-tabs button[aria-selected="true"],
+    .java-scan-row.selected,.java-managed,#javaMajorChoices input:checked + span,.task-pct,.task-title .tag,
+    .modalback,.cs-menu,.account-menu,.library-action-menu,.storage-directory-menu
+  ) {
+    --ink:var(--crystal-ink);
+    --muted:var(--crystal-muted);
+    --accent:var(--crystal-link);
+    --java-accent:var(--crystal-link);
+    --pel-caption-ink:var(--muted);
+    --pel-ui-text:var(--ink);
+    --pel-ui-muted:var(--muted);
+    --pel-ui-accent:var(--accent);
+    --button-secondary-fg:var(--ink);
+    color:var(--ink);
+  }
+  html[data-crystal-glass][data-crystal-light-ink] #viewTasks .task-card:not(:has(.task-bar i.error)) {
+    --task-ink:var(--crystal-link);
+  }
+}

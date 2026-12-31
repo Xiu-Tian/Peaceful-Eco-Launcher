@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 144" fill="none">
+  <defs>
+    <linearGradient id="haze">
+      <stop stop-color="#58bb9c" stop-opacity="0"/>
+      <stop offset="1" stop-color="#58bb9c" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fffdf2"/>
+      <stop offset="1" stop-color="#f1e8d5"/>
+    </linearGradient>
+    <g id="pine">
+      <path fill="#906b51" d="M-3 0v-22h6V0l-3 1.5z"/>
+      <path fill="#528c67" d="M0-8l-16-8v-12l6-3v-10l6-3v-8l4-2z"/>
+      <path fill="#27685a" d="M0-8l16-8v-12l-6-3v-10l-6-3v-8l-4-2z"/>
+      <path fill="#95d189" d="M-16-28l6-3v5l10 5 10-5v-5l6 3-16 8zm6-13 6-3v5l4 2 4-2v-5l6 3-10 5zm6-11 4-2 4 2-4 2z"/>
+      <path fill="#6aaf71" d="M-16-28l16 8v4l-9-4.5v-2l-7-3.5zm6-13 10 5v4l-10-5z"/>
+    </g>
+    <g id="block">
+      <path fill="#b7eb91" d="M-10 0 0-5 10 0 0 5z"/>
+      <path fill="#79be79" d="M-10 0 0 5v10l-10-5z"/>
+      <path fill="#3c926f" d="M10 0 0 5v10l10-5z"/>
+    </g>
+    <path id="spark" d="M-1.5-5h3v3.5H5v3H1.5V5h-3V1.5H-5v-3h3.5z"/>
+  </defs>
+  <!-- A stepped skyline, fading into the launcher's shared header. -->
+  <path fill="url(#haze)" d="M0 129h30v-9h25v-10h15V97h21V84h21V69h34V57h26v13h21v22h22V72h112V59h27V47h21V36h36v13h15v14h14v81H0z"/>
+  <path fill="url(#haze)" d="M0 140h85v-18h53v-12h44V94h27v16h121V96h34V82h16V70h29v13h31v61H0z"/>
+  <g fill="#fff" opacity=".68">
+    <path d="M87 49h13v-8h16v-7h24v7h11v8h15v6H87zM341 23h16v-7h19v7h11v6h-46z"/>
+    <use href="#spark" x="220" y="25"/><use href="#spark" x="371" y="74"/>
+  </g>
+  <g fill="#61bba1">
+    <use href="#spark" x="165" y="79"/><use href="#spark" x="309" y="18"/>
+    <path d="M113 91h5v5h-5zm79-66h4v4h-4zm213 37h5v5h-5z"/>
+  </g>
+  <use href="#block" transform="translate(152 106) scale(1.1)"/>
+  <use href="#block" transform="translate(398 94) scale(1.35)"/>
+  <use href="#block" transform="translate(381 120) scale(.6)"/>
+  <!-- Grass, soil and trees. -->
+  <path fill="#a87c5c" d="M174 90l98-40 98 40v25l-26 11v14l-10 4H215v-10l-41-17z"/>
+  <path fill="#795646" d="M272 129l98-39v25l-26 11v14l-10 4h-62z"/>
+  <path fill="#855a43" d="M174 108l11 4v9l-11-4zm23 6 11 4v6l-11-4zm18 15 14 6v9h-14z"/>
+  <path fill="#b8e68e" d="M174 90l98-40 98 40-98 40z"/>
+  <path fill="#81c575" d="M174 90l98 40v10l-19-8v7l-15-6v-7l-32-13v-5l-14-6v8l-9-4v-4l-9-4z"/>
+  <path fill="#458d62" d="M272 130l98-40v12l-18 7v8l-12 5v-7l-25 10v7l-21 9v-6l-22 9z"/>
+  <path fill="#569a69" opacity=".5" d="M188 88l76-31 95 36-83 34z"/>
+  <use href="#pine" transform="translate(205 84) scale(1.1)"/>
+  <use href="#pine" transform="translate(346 83) scale(.84)"/>
+  <use href="#block" transform="translate(213 88) scale(.9)"/>
+  <use href="#block" transform="translate(339 94) scale(.6)"/>
+  <!-- Square porcelain mug. -->
+  <path fill="#afc9bf" d="M303 56l16-7 13 6v26l-23 10-8-4v-7l17-7V62l-15 6z"/>
+  <path fill="#e9eee0" fill-rule="evenodd" d="M309 63l23-10v28l-23 10zm0 7v13l16-7V63z"/>
+  <path fill="#fffdf2" d="M309 63l-9-5 23-10 9 5z"/>
+  <path fill="url(#light)" d="M222 46l47 20v49l-47-20z"/>
+  <path fill="#c3d7ce" d="M269 66l47-20v49l-47 20z"/>
+  <path fill="#92b5a9" d="M269 108l47-20v7l-47 20z"/>
+  <path fill="#fff" d="M222 46l47-20 47 20-47 21z"/>
+  <path fill="#97705a" d="M232 46l37-15 37 15-37 16z"/>
+  <path fill="#684836" d="M232 46l37-15 37 15-5 2-32-13-32 13z"/>
+  <path fill="#cd9360" d="M244 46l18-7 6 2-18 8zm11 5 7-3 5 2-7 3z"/>
+  <path fill="#379675" transform="matrix(1 .43 0 1 234 65)" d="M0 0h9v4h5V0h9v13h-5v5h-4v5H9v-5H5v-5H0z"/>
+  <path fill="#65c591" transform="matrix(1 .43 0 1 234 65)" d="M0 0h9v4H4v6H0z"/>
+  <path fill="#e2a26c" d="M251 37v-9h-5V17h6v-7h5v10h-5v5h5v12zm17 8V33h6V23h-5V12h5V4h6v11h-5v5h5v16h-6v9zm17-7V28h5v-8h5v11h-5v7z"/>
+</svg>

@@ -1,0 +1,196 @@
+/* A self-contained felt surface; launcher controls keep their theme styles. */
+#landlord {
+  --felt-ink:#f4fffa;
+  --felt-muted:#bee0d4;
+  --felt-gold:#ffe19a;
+  position:relative; isolation:isolate; margin-top:14px; overflow:hidden;
+  border-radius:22px; padding:clamp(18px,2vw,32px); color:var(--felt-ink);
+  background:radial-gradient(ellipse at 52% 18%,#217366,transparent 78%),#0b3c38;
+  box-shadow:inset 0 0 0 1px #1f5049,0 5px 16px #142d311a;
+  font-size:14px; line-height:1.5; container-type:inline-size;
+}
+#landlord::before {
+  content:""; position:absolute; inset:8px; pointer-events:none;
+  border:1px solid #ead49a4a; border-radius:16px;
+}
+#landlord [hidden] { display:none!important }
+#landlord :is(b,small,strong,span,i,h2,p) { color:inherit }
+#landlord .ddz-cover { display:flex; padding:clamp(20px,4vw,66px); gap:24px; align-items:center; min-height:320px }
+#landlord .ddz-cover>div:first-child { flex:1 }
+#landlord .ddz-kicker { color:var(--felt-gold); font-size:11px; letter-spacing:2px; font-weight:700 }
+#landlord .ddz-cover h2 { margin:10px 0 8px; font-size:clamp(36px,5vw,64px); font-weight:850; letter-spacing:.03em; line-height:1.2 }
+#landlord .ddz-cover p { color:var(--felt-muted); max-width:26em; margin:0 0 26px; line-height:1.85 }
+#landlord .ddz-cover .btn { min-width:136px }
+#landlord .ddz-join { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-start }
+#landlord .ddz-join .secondary { min-width:0 }
+/* Online seats are a stable list below the same quick-join and sound controls. */
+#ddzDesks {
+  margin:0 clamp(10px,2cqw,28px) 10px; padding-top:16px;
+  border-top:1px solid #d8fff42b;
+}
+.ddz-desks-head { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px }
+#landlord #ddzDesksTitle { margin:0; font-size:17px; font-weight:750; color:var(--felt-ink) }
+#ddzNewDesk { margin-left:auto }
+#landlord #ddzDeskCount {
+  padding:1px 8px; color:var(--felt-gold); background:#092b2b52;
+  border-radius:12px; font-size:13px; font-variant-numeric:tabular-nums;
+}
+#ddzDeskCount:empty { display:none }
+#ddzDeskList {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));
+  gap:10px; max-height:250px; overflow-y:auto; overscroll-behavior:contain;
+}
+#landlord :is(#ddzDeskEmpty,.ddz-desk) {
+  margin:0; min-height:76px; padding:12px 16px; border-radius:14px;
+  color:var(--felt-ink); background:#092b2b52; border:1px solid #ffffff29;
+}
+#landlord #ddzDeskEmpty { display:grid; place-items:center; color:var(--felt-muted); text-align:center }
+#landlord .ddz-desk {
+  display:grid; grid-template-columns:1fr auto; text-align:left;
+  align-items:center; gap:4px; font:inherit; cursor:pointer;
+}
+#landlord .ddz-desk:disabled { cursor:not-allowed; color:var(--felt-muted); opacity:.74 }
+#landlord .ddz-desk:focus-visible { outline:2px solid var(--felt-gold); outline-offset:-3px }
+#landlord .ddz-desk:enabled:active { background:#092b2bc0 }
+#landlord .ddz-desk-state { grid-column:1/-1; color:var(--felt-muted); font-size:12px }
+#ddzDeskInfo { display:inline-flex; align-items:center; gap:10px; font-size:13px }
+#landlord :is(.ddz-desk:enabled,#ddzDeskInfo)>b { color:var(--felt-gold) }
+#landlord :is(.ddz-desk,#ddzDeskInfo)>span { font-variant-numeric:tabular-nums; font-size:13px }
+/* The card felt stays dark even under transparent light themes. */
+#appRoot #landlord button.btn:not(:disabled) {
+  background:var(--felt-ink)!important; color:#113d37!important;
+}
+#appRoot #landlord button.btn.primary:not(:disabled) { background:var(--felt-gold)!important }
+#appRoot #landlord button.btn:focus-visible { outline-color:var(--felt-gold)!important }
+.ddz-fan { position:relative; width:42%; height:205px; pointer-events:none }
+#landlord .ddz-fan span {
+  position:absolute; left:50%; top:50%; width:128px; height:180px; border-radius:12px;
+  transform-origin:50% 110%; transform:translate(-75%,-50%) rotate(-24deg);
+  padding:12px; color:#19323a; font:700 32px/1 Georgia,serif;
+  background:linear-gradient(140deg,#fff,#f4ecd9);
+  box-shadow:inset 0 0 0 5px #fff9ec,inset 0 0 0 6px #d6be88,0 8px 24px #05252150;
+}
+#landlord .ddz-fan span:nth-child(2) { transform:translate(-50%,-56%); color:#bc4142 }
+#landlord .ddz-fan span:last-child { transform:translate(-25%,-50%) rotate(24deg) }
+.ddz-fan i { display:block; font:80px/1.1 Georgia,serif; text-align:center }
+.ddz-board { position:relative; display:grid; gap:12px; min-width:0; grid-template-columns:minmax(0,1fr) }
+.ddz-top,.ddz-self,.ddz-seat,.ddz-actions,.ddz-bottom,.ddz-prompt { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.ddz-top { border-bottom:1px solid #d8fff42b; padding-bottom:10px }
+.ddz-top strong { font-size:20px }
+#landlord :is(.ddz-mode,.ddz-note,.ddz-trick>span) { color:var(--felt-muted); font-size:13px }
+#ddzSound { margin-left:auto }
+#landlord .ddz-install { margin-top:12px; font-size:13px; color:var(--felt-muted); overflow-wrap:anywhere }
+.ddz-install progress { display:block; margin-top:8px; width:min(100%,280px); height:6px; accent-color:var(--felt-gold) }
+#ddzMixer { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:8px 12px; border-radius:14px; background:#092b2b52 }
+#ddzMixer label,.ddz-chat-head label { display:flex; align-items:center; gap:8px; font-size:13px }
+#landlord select {
+  background:#0a3633; color:var(--felt-ink); border:1px solid #d8fff455;
+  font:inherit; border-radius:8px; padding:5px 8px; cursor:pointer; color-scheme:dark;
+}
+#ddzMixer output { min-width:4ch; font-variant-numeric:tabular-nums; text-align:right }
+#ddzMixer input { accent-color:var(--felt-gold); cursor:pointer }
+#ddzMixer input[type="range"] { width:clamp(80px,11cqw,126px) }
+#landlord #ddzTrack { color:var(--felt-muted); font-size:12px; overflow-wrap:anywhere }
+#ddzTrack:empty { display:none }
+/* Anchor the overlays below the wrapping toolbar without adding a board row. */
+#ddzChatPanel,#ddzBubble {
+  position:absolute; grid-row:2; top:0; z-index:3; background:#0c403b;
+  border:1px solid #ead49a80; border-radius:14px; box-shadow:0 6px 20px #041b1b66;
+}
+#ddzChatPanel {
+  right:0; width:min(100%,640px); max-height:min(230px,50vh);
+  display:flex; flex-direction:column; gap:8px; padding:10px;
+}
+.ddz-chat-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+#ddzChatClose { margin-left:auto }
+#landlord #ddzChatStatus { flex:1; color:var(--felt-gold); font-size:12px }
+#ddzChatStatus:empty { display:none }
+#ddzPhrases {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));
+  gap:6px; overflow-y:auto; overscroll-behavior:contain;
+}
+#ddzPhrases button {
+  padding:7px 10px; border-radius:8px; border:1px solid #ffffff26; background:#ffffff0d;
+  color:var(--felt-ink); font:inherit; font-size:13px; text-align:left; cursor:pointer;
+}
+#ddzPhrases button:enabled:hover { background:#ffffff1f; border-color:var(--felt-gold) }
+#ddzPhrases button:disabled { opacity:.6; cursor:default }
+#ddzPhrases button:focus-visible,#landlord select:focus-visible { outline:2px solid var(--felt-gold); outline-offset:-2px }
+#ddzBubble {
+  z-index:2; top:54px; left:50%; transform:translateX(-50%); pointer-events:none;
+  width:max-content; max-width:100%; padding:6px 14px; font-size:13px; overflow-wrap:anywhere;
+}
+.ddz-seats { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px }
+.ddz-seats>:last-child { justify-self:end }
+.ddz-seat { width:fit-content; max-width:100%; min-width:0; background:#092b2b52; border:1px solid #ffffff24; border-radius:14px; padding:10px 14px; font-size:13px }
+.ddz-player { display:inline-flex; align-items:center; min-width:0; max-width:100%; vertical-align:middle; gap:4px }
+.ddz-player small { flex:none; white-space:nowrap }
+.ddz-hostname { min-width:0; max-width:min(24ch,38cqw); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; unicode-bidi:isolate }
+.ddz-seat.turn { border-color:var(--felt-gold); background:#092b2b85 }
+#landlord :is(.ddz-seat strong,.ddz-gold,.ddz-clock) { color:var(--felt-gold); font-variant-numeric:tabular-nums }
+#landlord .ddz-gold { margin-left:5px }
+.ddz-bottom { gap:5px }
+.ddz-trick { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:128px; gap:5px; text-align:center }
+.ddz-trick strong { font-size:22px }
+.ddz-self { justify-content:space-between }
+.ddz-hand,.ddz-last { width:100%; display:flex; align-items:center; justify-content:center; min-width:0 }
+.ddz-hand { position:relative; min-height:115px; padding:16px 4px 0; gap:0 }
+.ddz-hand:not([inert]) button[data-card] { touch-action:none; user-select:none }
+#landlord .ddz-hand[data-sweeping] button.ddz-card { transition:none; cursor:grabbing }
+#landlord .ddz-card,#landlord .ddz-back {
+  display:flex; position:relative; align-items:center; justify-content:center; flex:none;
+  border-radius:5px; border:1px solid #18282a40; width:35px; height:48px;
+  background:#fffcf5; color:#182433; box-shadow:0 2px 4px #031b2236;
+  font:700 17px/1 Arial,sans-serif; flex-direction:column; gap:2px; padding:0;
+}
+#landlord .ddz-back {
+  background:repeating-linear-gradient(45deg,#306e75 0 3px,#397980 3px 6px); color:#ffe1a2;
+  box-shadow:inset 0 0 0 2px #fffaed,inset 0 0 0 3px #d1bb86;
+}
+#landlord .ddz-card.red { color:#c53140 }
+#landlord .ddz-card i { font:normal 1em/1.1 "Segoe UI Symbol",sans-serif }
+#landlord .ddz-card b { font:inherit }
+#landlord :is(.ddz-last,.ddz-hand) .ddz-card {
+  flex:0 1 42px; min-width:0; align-items:flex-start; justify-content:flex-start; padding:6px 0 0 4px;
+  height:58px; margin-right:-1px;
+}
+#landlord .ddz-hand button.ddz-card {
+  border-radius:7px; height:94px; font-size:clamp(15px,2.75cqw,23px); padding:7px 0 0 clamp(2px,.6cqw,7px);
+  flex-basis:54px; cursor:pointer; background:linear-gradient(160deg,#fff,#f8f1e4);
+  transition:transform var(--motion-fast) var(--motion-ease);
+}
+#landlord .ddz-hand .ddz-card[aria-pressed="true"] {
+  transform:translateY(-14px); background:#ffedb4; box-shadow:inset 0 0 0 2px #ffcd63,0 4px 12px #06181d4d;
+}
+#landlord .ddz-hand button:focus-visible { outline:3px solid #8feeff; outline-offset:1px; z-index:2 }
+#landlord .ddz-hand[inert] button { cursor:default }
+.ddz-actions { justify-content:center; gap:10px }
+#landlord .ddz-actions .btn { min-width:84px }
+.ddz-note { text-align:center }
+.ddz-note:not(:empty) { margin-top:12px }
+@media (hover:hover) and (pointer:fine) {
+  #landlord .ddz-desk:enabled:hover { border-color:var(--felt-gold) }
+  #appRoot #landlord button.btn:not(:disabled):hover { filter:brightness(1.08) }
+  #landlord .ddz-hand:not([inert],[data-sweeping]) button.ddz-card[aria-pressed="false"]:hover { transform:translateY(-5px) }
+}
+@media (prefers-reduced-motion:reduce) {
+  #landlord .ddz-hand button.ddz-card { transition:none; transform:none }
+}
+html.reduce-motion #landlord .ddz-hand button.ddz-card { transition:none; transform:none }
+@container (max-width:650px) {
+  .ddz-fan { transform:scale(.68) }
+  #landlord .ddz-cover { padding:10px }
+  .ddz-seat { padding:7px; gap:5px }
+  #landlord .ddz-hand { flex-wrap:wrap; gap:16px 3px }
+  #landlord .ddz-hand button.ddz-card { flex:0 0 calc(10% - 3px); height:62px; font-size:17px }
+  #landlord .ddz-last .ddz-card { padding-left:1px; font-size:14px }
+  #landlord .ddz-actions .btn { min-width:64px }
+}
+@container (max-width:460px) {
+  #landlord #ddzChatStatus { order:1; flex-basis:100% }
+  .ddz-fan { display:none }
+  .ddz-bottom { gap:2px }
+  #landlord .ddz-bottom>* { width:25px }
+  #landlord .ddz-last { flex-wrap:wrap }
+  #landlord .ddz-last .ddz-card { flex:0 0 10% }
+}

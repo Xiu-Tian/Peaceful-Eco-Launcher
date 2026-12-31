@@ -11,7 +11,7 @@ PEL 是一个 Windows 上的 Minecraft 启动器，支持 Java 版和基岩版�
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
 PEL 从 1.4.3 Beta 起公开 MPL-2.0 许可的脱敏 Windows 客户端源码。
-[下载开源源码（PEL-OpenSource-1.4.3-Beta.zip）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.4.3-Beta/PEL-OpenSource-1.4.3-Beta.zip) · 源码包包含 LICENSE、NOTICE 和构建说明；不附带官方服务凭据、后台及个人数据。自编译版与官方发行版的服务配置不同。
+[浏览主仓库源码](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/tree/main) · [构建说明](SOURCE.md) · [MPL-2.0](LICENSE) · [许可与署名](NOTICE.md)。源码不附带官方服务凭据、后台及个人数据。自编译版与官方发行版的服务配置不同。
 
 ## 1.4.3 Beta 更新
 

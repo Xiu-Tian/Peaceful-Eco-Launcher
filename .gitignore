@@ -1,0 +1,40 @@
+# Local runtime data and caches
+/.cache/
+/data/
+/logs/
+/.minecraft/
+/Launcher/
+/PEL/
+/games/
+/public/assets/landlord-classic-v1.json
+/assets/author-*.jpg
+/public/assets/author-*.jpg
+*.class
+*.log
+*.log.gz
+*.dmp
+.env
+.env.*
+!.env.example
+/assets/curseforge-key.txt
+
+# Build outputs and downloaded toolchains
+/build/
+/dist/
+/node_modules/
+/public.zip
+/vendor/
+
+# Local IDE files
+/.vs/
+*.user
+*.suo
+
+/public/*.bundle.*
+/assets/update-manifest.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore

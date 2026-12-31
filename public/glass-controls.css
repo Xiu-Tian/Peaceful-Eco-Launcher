@@ -1,0 +1,12 @@
+.pel-glass-control { display:inline-flex; align-items:center; flex:none; }
+.pel-glass-control [data-lg-theme] { --lg-accent:#478d6d; }
+.pel-glass-control .pel-library-button { font-family:inherit; font-weight:600; font-size:13px; color:var(--ink); }
+.pel-glass-control[data-action="ovGoStore"] .pel-library-button { min-width:112px; }
+@media(max-width:850px) { .pel-glass-control[data-action="launcherFeedbackTop"] { display:none; } }
+/* The bundled Liquid Glass controls use a prohibition cursor for disabled items.
+   Keep their disabled appearance and behavior, but use the normal pointer shape. */
+.lg-button:disabled, .lg-segment[data-disabled="true"], .lg-tab:disabled,
+.lg-slider[data-disabled="true"] input, .lg-checkbox[data-disabled="true"],
+.lg-radio[data-disabled="true"], .lg-switch[data-disabled="true"],
+.lg-menu-item:disabled, .lg-list-row[data-disabled="true"] .lg-row-hit,
+.lg-stepper-button:disabled, .lg-action-item:disabled { cursor:default; }

@@ -1,0 +1,117 @@
+/* Liquid Glass night palette. All layout and component selectors live in material-theme.css. */
+html[data-theme-style="liquid"][data-theme="dark"] {
+  color-scheme:dark;
+  --ink:#e9f4f3;
+  --muted:#afc6c8;
+  --accent:#86e8cd;
+  --button-primary-bg:#265e51;
+  --button-primary-fg:#effff9;
+  --button-primary-hover:#306f60;
+  --button-primary-pressed:#204e42;
+  --button-secondary-bg:#253f42;
+  --button-secondary-fg:#c0deda;
+  --button-secondary-hover:#305154;
+  --button-neutral-bg:#b6e8ee10;
+  --button-neutral-hover:#b6e8ee20;
+  --button-ghost-hover:#b6e8ee16;
+  --button-border:#375359;
+  --button-focus:var(--mat-focus);
+  --mat-action-bg:#26cba531;
+  --mat-action-hover:#35ddb645;
+  --mat-action-pressed:#19b49126;
+  --mat-action-ink:#baffeb;
+  --mat-action-edge:#70e9c531;
+  --mat-action-sheen:linear-gradient(145deg,#99ffe31c,transparent 57%,#55bcd110);
+  --mat-action-shadow:inset 0 1px 1px #99ffeb12,0 4px 10px -4px #000f1866;
+  --mat-action-wash:#103f37cd;
+  --button-disabled-bg:#263d44;
+  --button-disabled-fg:#a6bdc0;
+  --mat-quiet-bg:#c8eaf014;
+  --mat-quiet-hover:#d5f5fa27;
+  --mat-quiet-pressed:#061a244d;
+  --mat-quiet-edge:#c7f2fb26;
+  --mat-quiet-sheen:linear-gradient(150deg,#ecffff17,transparent 54%,#b7eaff09);
+  --mat-quiet-shadow:inset 0 1px 1px #e3ffff1a,inset 0 -1px 1px #000f181a,
+    0 1px 2px #00081133,0 4px 9px -4px #000b166b;
+  --mat-seek-rail:#b6ede422;
+  --mat-seek-fill:linear-gradient(90deg,#74ebc9a6,#b0f9e3b3);
+  --mat-seek-knob:linear-gradient(155deg,#e7fff8 12%,#a0f5dc 62%,#54c9a9);
+  --mat-seek-shadow:0 0 0 1px #0a493f99,0 0 7px #56ebbe52;
+  --line:#b4e2e51c;
+  --mat-canvas:#0f1c1d;
+  --mat-solid:#182b32;
+  --mat-bar:#142a31bd;
+  --mat-rail:#253f484d;
+  --mat-sheet:#172b33e3;
+  --mat-pane:#304b583f;
+  --mat-tile:#abddea0a;
+  --mat-field:#0412175e;
+  --mat-hover:#a1def016;
+  --mat-selected:#1c4645;
+  --mat-accent-line:#72dfc45e;
+  /* Dark glass reads from a tint gradient and contact shadow, not a white bevel. */
+  --mat-glint:#9ce7e712;
+  --mat-corner:transparent;
+  --mat-optics-rim:none;
+  --mat-cover-rim:inset 0 0 0 1px #b0eeef12,inset 0 -12px 28px #000d191c;
+  --mat-cover-control:inset 0 0 0 1px #b4efed24,0 3px 8px #00091642;
+  --mat-edge:#ade7e512;
+  --mat-sheen:linear-gradient(135deg,#8edddd11,transparent 46%,#639aca08);
+  --mat-lens:linear-gradient(130deg,#349b8770,#2385774a);
+  --mat-nav-ink:#adffea;
+  --island-rim:inset 0 1px 0 #95dfda08;
+  --island-shadow:0 3px 6px -3px #00081146,0 11px 21px -8px #00071061;
+  --tile-shadow:inset 0 1px 0 #a3f1ed06,0 3px 8px -4px #020a143b;
+  --poster-shadow:0 5px 12px -4px #0009126b;
+  --hero-shadow:0 4px 9px -4px #020b173b,0 12px 20px -7px #020b1766;
+  --tile-edge:#a9dfed0d;
+  --mat-float:0 3px 8px #0009164d,0 20px 60px #00071685;
+  --mat-hero:radial-gradient(ellipse at 82% 0%,#378fa138,transparent 60%),
+    linear-gradient(112deg,#20514caf,#14323788 55%,#1e384baa);
+  --mat-photo-wash:linear-gradient(100deg,#0e2037f5,#10263edb min(600px,86%),#0d253730 98%);
+  --mat-guest:#a5d6ff;
+  --mat-backdrop:#020d167a;
+  --mat-focus:#83f6d2;
+
+  /* The legacy night controls still read these native palette aliases. */
+  --dark-bg:var(--mat-canvas);
+  --dark-bg-soft:#14272e;
+  --dark-sidebar:#192d34;
+  --dark-topbar:#1c323a;
+  --dark-card:var(--mat-solid);
+  --dark-card-soft:#1d343b;
+  --dark-card-hover:#264349;
+  --dark-input:#0f242a;
+  --dark-text:var(--ink);
+  --dark-muted:var(--muted);
+  --dark-line:var(--line);
+  --dark-line-strong:var(--mat-accent-line);
+  --dark-accent:var(--accent);
+  --dark-accent-soft:#9ef9dd;
+}
+
+/* One static environment behind all the islands. Keep the top edge the
+   same colour as the native frame and the sticky navigation corner mask. */
+@media not ((prefers-reduced-transparency:reduce) or (prefers-contrast:more) or (forced-colors:active)) {
+  html[data-theme-style="liquid"][data-theme="dark"] .wallpaper::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      radial-gradient(ellipse 54% 44% at 12% 51%,#14766e38,transparent),
+      radial-gradient(ellipse 56% 42% at 95% 50%,#34619638,transparent),
+      radial-gradient(ellipse 66% 48% at 63% 101%,#235e7140,transparent),
+      linear-gradient(180deg,transparent 44px,#07151df5 34%,#081620 82%);
+  }
+}
+
+@media (prefers-reduced-transparency:reduce) {
+  html[data-theme-style="liquid"][data-theme="dark"] {
+    --mat-action-bg:#154a40;
+    --mat-action-hover:#155749;
+    --mat-action-pressed:#15423a;
+    --mat-quiet-bg:#20343d;
+    --mat-quiet-hover:#2b4650;
+    --mat-quiet-pressed:#172b33;
+  }
+}
