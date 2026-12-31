@@ -4,27 +4,18 @@
 
 PEL 是一个 Windows 上的 Minecraft 启动器，支持 Java 版和基岩版。装游戏、找模组、理存档，或者临时开个房间和朋友玩，都可以在这里完成。
 
-<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.4.2 BetaFix**</sub>
+<sub>支持系统：Windows 10 / 11（x64） · **当前版本：1.4.3 Beta**</sub>
 
 </div>
 
 [下载启动器（GitHub Releases）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases) · [夸克网盘](https://pan.quark.cn/s/30adaf0cf935#/list/share)
 
-PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载和版本公告。
+PEL 从 1.4.3 Beta 起公开 MPL-2.0 许可的脱敏 Windows 客户端源码。
+[下载开源源码（PEL-OpenSource-1.4.3-Beta.zip）](https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/v1.4.3-Beta/PEL-OpenSource-1.4.3-Beta.zip) · 源码包包含 LICENSE、NOTICE 和构建说明；不附带官方服务凭据、后台及个人数据。自编译版与官方发行版的服务配置不同。
 
-## 1.4.2 BetaFix 更新
+## 1.4.3 Beta 更新
 
-- 增加全新主题“晶透”，免费使用！
-- 在资源页面添加基岩版页面
-- 新增“亿些东西”
-- 新增繁体中文、英语语言选项
-- 优化大部分 UI 交互
-- 修复若干 BUG
-
-- **Fix：**
-  - 修复了最大化显示异常的问题
-  - 优化了音乐播放的随机播放
-  - 在右上角添加了“关于”，整合了原来的“加入QQ群”入口
+- 修复已知问题
 
 ## 第一次用 PEL
 
@@ -87,8 +78,5 @@ PEL 暂不开源，不过后续会开放源码。GitHub 页面用于提供下载
 
 **声明**
 
-- 禁止在非授权情况下私自买卖该启动器
-- 禁止在转发后未声明原作者、出处
-- 禁止反编译公开源码
-
-*一切违规相关声明内容将追究相应的责任*
+- 公开客户端源码按 MPL-2.0 及源码包中的 LICENSE、NOTICE 使用和分发。
+- 请保留原作者、出处、许可声明；品牌标识和第三方素材不属于 MPL 源码授权范围。
