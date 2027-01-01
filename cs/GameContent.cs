@@ -50,6 +50,34 @@ namespace Pel
             }
         }
 
+        internal static object ImportDetected(string id, string[] paths, ContentDrop.Preview[] preview)
+        {
+            var version = Store.ListInstalled(Store.LoadSettings()).FirstOrDefault(v => Json.Str(v["id"]) == id);
+            if (version == null || string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("实例不存在，请刷新游戏列表");
+            string root = Json.Str(version["gameRoot"]);
+            if (string.IsNullOrWhiteSpace(root)) throw new InvalidOperationException("无法确定实例目录");
+            var results = new List<ContentDrop.Result>();
+            // Install mods first: this batch may also contain the shader loader.
+            foreach (string kind in new[] { "mods", "resourcepacks", "shaderpacks" })
+            {
+                var batch = paths.Where((p, i) => preview[i].kind == kind).ToArray();
+                if (batch.Length == 0) continue;
+                try
+                {
+                    if (kind == "mods" && string.Equals(Json.Str(version["loader"]), "vanilla", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("原版实例不能安装模组");
+                    if (kind == "shaderpacks" && !HasShaderLoader(id, CancellationToken.None))
+                        throw new InvalidOperationException("未检测到光影加载器，请先安装 Iris、Oculus 或 OptiFine");
+                    results.AddRange(ContentDrop.Import(Path.Combine(root, Folder(kind)), kind, batch, -1));
+                }
+                catch (Exception ex)
+                {
+                    results.AddRange(batch.Select(p => new ContentDrop.Result { name = Path.GetFileName(p), error = ex.Message }));
+                }
+            }
+            return new { results };
+        }
+
         public static object ImportLocal(string id, string kind, string[] paths)
         {
             if (!new[] { "mods", "shaderpacks", "resourcepacks", "saves", "screenshots" }.Contains(kind)) throw new InvalidOperationException("不支持的导入类型");

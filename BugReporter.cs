@@ -14,7 +14,6 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
 using System.Net;
-using System.Net.Security;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -110,7 +109,8 @@ namespace Launcher.BugReport
     public static class BugReporter
     {
         // ---- 这几项在启动时填一次 ----
-        public static string Endpoint = Environment.GetEnvironmentVariable("PEL_FEEDBACK_ENDPOINT") ?? "";
+        private static readonly string ReportEndpoint = Environment.GetEnvironmentVariable("PEL_FEEDBACK_ENDPOINT") ?? "";
+        public static string Endpoint = ReportEndpoint;
         public static string ReportKey = Environment.GetEnvironmentVariable("PEL_FEEDBACK_KEY") ?? "";
         public static bool Configured => !string.IsNullOrWhiteSpace(ReportKey) && Endpoint.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
         public static string AppVersion = "1.1.2 BetaFix";
@@ -251,15 +251,7 @@ namespace Launcher.BugReport
                 string json = Serialize(report);
                 byte[] body = Encoding.UTF8.GetBytes(json);
 
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Endpoint);
-                req.Method = "POST";
-                req.ContentType = "application/json; charset=utf-8";
-                req.Timeout = TimeoutMs;
-                req.ReadWriteTimeout = TimeoutMs;
-                req.UserAgent = "LauncherBugReporter/1.0";
-                req.Headers.Add("X-Report-Key", ReportKey);
-                req.KeepAlive = false;
-                req.ContentLength = body.Length;
+                HttpWebRequest req = CreateReportRequest(Endpoint, body.Length);
 
                 using (Stream s = req.GetRequestStream())
                 {
@@ -281,7 +273,7 @@ namespace Launcher.BugReport
             catch (WebException wex)
             {
                 result.Ok = false;
-                HttpWebResponse err = wex.Response as HttpWebResponse;
+                using var err = wex.Response as HttpWebResponse;
                 if (err != null)
                 {
                     result.HttpStatus = (int)err.StatusCode;
@@ -528,15 +520,7 @@ namespace Launcher.BugReport
             try
             {
                 byte[] body = Encoding.UTF8.GetBytes(json);
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Endpoint);
-                req.Method = "POST";
-                req.ContentType = "application/json; charset=utf-8";
-                req.Timeout = TimeoutMs;
-                req.ReadWriteTimeout = TimeoutMs;
-                req.UserAgent = "LauncherBugReporter/1.0";
-                req.Headers.Add("X-Report-Key", ReportKey);
-                req.KeepAlive = false;
-                req.ContentLength = body.Length;
+                HttpWebRequest req = CreateReportRequest(Endpoint, body.Length);
                 using (Stream s = req.GetRequestStream()) s.Write(body, 0, body.Length);
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 {
@@ -547,7 +531,7 @@ namespace Launcher.BugReport
             }
             catch (WebException wex)
             {
-                HttpWebResponse err = wex.Response as HttpWebResponse;
+                using var err = wex.Response as HttpWebResponse;
                 if (err != null) result.HttpStatus = (int)err.StatusCode;
                 result.Ok = false;
             }
@@ -750,7 +734,11 @@ namespace Launcher.BugReport
                 if (s == null) return "";
                 using (StreamReader reader = new StreamReader(s, Encoding.UTF8))
                 {
-                    return reader.ReadToEnd();
+                    const int maxChars = 128 * 1024;
+                    var buffer = new char[maxChars + 1];
+                    int count = reader.ReadBlock(buffer, 0, buffer.Length);
+                    if (count > maxChars) throw new InvalidDataException("反馈服务响应过大");
+                    return new string(buffer, 0, count);
                 }
             }
         }
@@ -759,23 +747,27 @@ namespace Launcher.BugReport
 
         private static void TryEnableTls12()
         {
-            try
-            {
-                ServicePointManager.SecurityProtocol =
-                    SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11;
-            }
-            catch { }
-            try
-            {
-                ServicePointManager.ServerCertificateValidationCallback =
-                    delegate(object sender, System.Security.Cryptography.X509Certificates.X509Certificate cert,
-                             System.Security.Cryptography.X509Certificates.X509Chain chain,
-                             SslPolicyErrors errors)
-                    {
-                        return errors == SslPolicyErrors.None;
-                    };
-            }
-            catch { }
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; }
+            catch (NotSupportedException) { }
+        }
+
+        private static HttpWebRequest CreateReportRequest(string endpoint, int length)
+        {
+            if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
+                || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0)
+                throw new InvalidOperationException("反馈服务地址无效");
+            var req = (HttpWebRequest)WebRequest.Create(uri);
+            req.AllowAutoRedirect = false;
+            req.Method = "POST";
+            req.ContentType = "application/json; charset=utf-8";
+            req.Timeout = TimeoutMs;
+            req.ReadWriteTimeout = TimeoutMs;
+            req.UserAgent = "LauncherBugReporter/1.0";
+            if (endpoint == ReportEndpoint && !string.IsNullOrEmpty(ReportKey))
+                req.Headers.Add("X-Report-Key", ReportKey);
+            req.KeepAlive = false;
+            req.ContentLength = length;
+            return req;
         }
 
         /// <summary>匿名安装 ID：首次运行生成，存注册表；读不到就退化为文件。</summary>

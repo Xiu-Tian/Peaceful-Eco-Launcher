@@ -144,13 +144,13 @@ namespace Pel
             double ms = _clock.Elapsed.TotalMilliseconds;
             if (_closingAt.HasValue)
             {
-                double remaining = 1 - (ms - _closingAt.Value) / 160;
+                double remaining = 1 - (ms - _closingAt.Value) / 140;
                 if (remaining <= 0) { Close(); return; }
                 Opacity = _closingOpacity * remaining * remaining;
             }
             else if (Opacity < 1)
             {
-                double remaining = Math.Max(0, 1 - ms / 180);
+                double remaining = Math.Max(0, 1 - ms / 245);
                 Opacity = 1 - remaining * remaining * remaining;
             }
             if (!_track.IsEmpty) Invalidate(_track);

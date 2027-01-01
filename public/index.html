@@ -375,7 +375,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <div class="panel glass detail-panel">
               <div class="panelhead">
                 <div><h3 id="detailTitle">更新内容</h3><small id="detailSub">来自 Mojang 官方更新日志</small></div>
-                <div class="profile-tabs" role="tablist" aria-label="配置管理">
+                <div class="profile-tabs" data-segment-lens="button" role="tablist" aria-label="配置管理">
                   <button type="button" id="keybindTab" role="tab" aria-selected="true" aria-controls="keybindProfiles">键位配置</button>
                   <button type="button" id="modConfigTab" role="tab" aria-selected="false" aria-controls="modConfigProfiles" tabindex="-1">模组配置</button>
                 </div>
@@ -564,7 +564,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
               <button class="store-platform-option is-active" type="button" data-platform="java" aria-pressed="true">Java 版</button>
               <button class="store-platform-option" type="button" data-platform="bedrock" aria-pressed="false">基岩版</button>
             </div>
-            <div class="chips store-filter-chips">
+            <div class="chips store-filter-chips" data-segment-lens="button">
               <button class="chip active" data-filter="release">正式版</button>
               <button class="chip" data-filter="snapshot">测试版</button>
               <button class="chip" data-filter="old">远古版</button>
@@ -680,9 +680,9 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
           </section>
           <section class="resource-toolbar glass">
             <label class="resource-search"><span class="pel-field-icon" data-icon="search" aria-hidden="true"></span><input id="resourceSearch" placeholder="搜索资源，支持中文，例如 钠、机械动力、Iris…" autocomplete="off" /></label>
-            <label class="resource-filter"><span>游戏版本</span><select id="resourceVersion"></select></label>
-            <label class="resource-filter"><span>加载器</span><select id="resourceLoader"></select></label>
-            <label class="resource-filter" id="resourceModCategoryFilter" hidden><span>模组类型</span><select id="resourceModCategory"></select></label>
+            <label class="resource-filter"><span>游戏版本</span><select id="resourceVersion" multiple></select></label>
+            <label class="resource-filter"><span>加载器</span><select id="resourceLoader" multiple></select></label>
+            <label class="resource-filter" id="resourceModCategoryFilter" hidden><span>模组类型</span><select id="resourceModCategory" multiple></select></label>
             <label class="resource-filter"><span>排序</span><select id="resourceSort"></select></label>
             <div id="bedrockFilters" hidden>
               <label class="resource-filter"><span id="bedrockResourceVersionLabel">游戏版本</span>
@@ -748,8 +748,15 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <section class="resource-results">
               <div class="resource-results-head">
                 <div><b id="resourceHeading">模组</b><small id="resourceCount">正在读取…</small></div>
-                <button type="button" class="btn secondary" id="retryResourceTranslations" hidden>重试未翻译项</button>
                 <span id="resourceLoaded"></span><a href="#" id="skinAttribution" hidden>Catalogue by Mosaicary ↗</a>
+                <div class="resource-views" data-segment-lens="button" role="group" aria-label="资源显示方式">
+                  <button class="btn primary" type="button" data-resource-view="grid" aria-pressed="true" aria-controls="resourceGrid" aria-label="卡片视图" title="卡片视图">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></svg>
+                  </button>
+                  <button class="btn secondary" type="button" data-resource-view="list" aria-pressed="false" aria-controls="resourceGrid" aria-label="列表视图" title="列表视图">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h1m4 0h9M3 10h1m4 0h9M3 16h1m4 0h9"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="resource-search-hint" id="resourceSearchHint" role="status" hidden></div>
               <div class="resource-grid" id="resourceGrid"></div>
@@ -990,11 +997,65 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <div class="online-status-actions">
               <button class="btn primary" id="onlineInstallModule" type="button" hidden>下载联机模块</button>
               <button class="btn secondary" id="onlineImportModule" type="button" hidden>导入联机 ZIP</button>
-              <button class="btn secondary" id="onlineDoctor" type="button">检测中转</button>
               <button class="btn secondary" id="onlineRefresh" type="button">刷新状态</button>
               <button class="btn danger" id="onlineStop" type="button" hidden>结束联机</button>
             </div>
           </section>
+
+          <section class="online-relays glass pel-card" aria-label="中转节点">
+            <div class="online-relay-row pel-actions">
+              <label id="onlineRelayLabel" for="onlineRelayTrigger"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M7.7 10.6 15.3 6.4M7.7 13.4l7.6 4.2"/></svg>中转节点</label>
+              <select class="pel-input" id="onlineRelay" aria-describedby="onlineRelayHint"></select>
+              <small class="pel-note" id="onlineRelayHint" role="status"></small>
+              <button class="btn secondary" id="onlineDoctor" type="button">检测中转</button>
+              <button class="btn secondary" id="onlineRelayAdd" type="button" aria-haspopup="dialog" aria-controls="onlineRelayDialog">添加节点</button>
+              <button class="btn danger" id="onlineRelayRemove" type="button" hidden>删除节点</button>
+            </div>
+          </section>
+
+          <dialog class="modal glass online-relay-dialog" id="onlineRelayDialog" aria-labelledby="onlineRelayTitle">
+            <header class="pel-dialog-head">
+              <h3 id="onlineRelayTitle">添加中转节点</h3>
+              <button type="button" class="resource-modal-close" id="onlineRelayClose" aria-label="关闭"><svg class="pel-close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            </header>
+            <form id="onlineRelayForm" novalidate>
+              <label class="online-field" for="onlineRelayName">
+                <span>节点名称 <small>选填</small></span>
+                <input class="pel-input" id="onlineRelayName" maxlength="24" autocomplete="off" placeholder="例如：我的联机节点" />
+              </label>
+              <label class="online-field" for="onlineRelayAddress">
+                <span>节点地址</span>
+                <input class="pel-input" id="onlineRelayAddress" maxlength="265" required spellcheck="false" autocomplete="off" placeholder="example.com:11010" aria-describedby="onlineRelayHelp onlineRelayError" />
+              </label>
+              <small class="pel-note" id="onlineRelayHelp">填写 EasyTier 节点的域名或 IPv4 地址和端口，可省略 tcp:// 前缀。</small>
+              <small id="onlineRelayError" role="alert" hidden></small>
+              <footer class="modalactions">
+                <button class="btn secondary" id="onlineRelayCancel" type="button">取消</button>
+                <button class="btn primary" type="submit">保存并选用</button>
+              </footer>
+            </form>
+          </dialog>
+
+          <dialog class="modal glass" id="offlineRoomDialog" aria-labelledby="offlineRoomTitle" aria-describedby="offlineRoomHint">
+            <header class="pel-dialog-head">
+              <div class="offline-room-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/>
+                </svg>
+              </div>
+              <div class="offline-room-heading">
+                <small><span>离线账号</span> · <bdi id="offlineRoomAccount" translate="no"></bdi></small>
+                <h3 id="offlineRoomTitle"></h3>
+              </div>
+              <button type="button" class="resource-modal-close" id="offlineRoomClose" aria-label="关闭"><svg class="pel-close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+            </header>
+            <p id="offlineRoomHint"></p>
+            <div class="online-offline-actions" id="offlineRoomMods"></div>
+            <footer class="modalactions">
+              <button class="btn secondary" type="button" id="offlineRoomCancel" autofocus>返回检查</button>
+              <button class="btn primary" type="button" id="offlineRoomContinue"></button>
+            </footer>
+          </dialog>
 
           <dialog class="modal glass online-handoff" id="onlineHandoff" aria-labelledby="onlineHandoffTitle">
               <header class="pel-dialog-head">
@@ -1051,6 +1112,43 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
           </details>
 
           <div class="online-connection-info" id="onlineConnectionInfo" hidden><span>联机状态 <b id="onlineConnectionMode">等待连接</b></span><small>PEL 会先尝试直接连接好友的电脑。连不上时，会自动改用中转服务器。</small></div>
+          <section id="onlineEnvironment" class="online-env glass pel-card" aria-labelledby="envTitle">
+            <header class="pel-actions">
+              <button id="envToggle" type="button" class="btn secondary" aria-expanded="true" aria-controls="envBody">
+                <b id="envTitle">联机环境检测</b><i aria-hidden="true"></i>
+              </button>
+              <div class="pel-actions env-share-actions">
+                <label class="online-legacy-option"><input type="checkbox" id="envShare" aria-controls="envBody" checked />与对方共享环境</label>
+                <button type="button" class="btn secondary" id="envRefresh" hidden>重新检测</button>
+              </div>
+            </header>
+            <div id="envBody">
+              <div class="env-body-inner">
+                <small class="pel-note">房主和好友互相分享 Minecraft 版本、加载器及启用模组的 ID、版本和文件指纹。按实例 mods 目录对比，不代表游戏已成功加载。外部服务器请手动选择对应实例。</small>
+                <small id="envWaiting" class="pel-note">创建或加入房间后，自动检测本机实例并对比好友的环境。</small>
+                <div id="envPanel" hidden>
+                  <div id="envDirectField" hidden>
+                    <label class="online-legacy-option"><input type="checkbox" id="envDirect" />允许本房间好友下载当前实例的启用模组</label>
+                    <small class="pel-note">仅本次房间有效。关闭直传、切换实例或清单变化会停止共享。好友只能按文件指纹请求清单内的模组。</small>
+                  </div>
+                  <small class="pel-note" id="envDirectHint" hidden></small>
+                  <div class="online-env-picks">
+                    <label class="online-field"><span>本机实例</span><select id="envTarget" class="pel-input"><option value="">自动识别</option></select></label>
+                    <label class="online-field" id="envPeerField" hidden><span>对比好友</span><select id="envPeer" class="pel-input"></select></label>
+                  </div>
+                  <div id="envOverview" class="online-env-picks"></div>
+                  <div class="pel-actions">
+                    <span class="env-status pel-note" role="status">
+                      <span id="envStatus"></span>
+                      <span id="envProgress">正在检测联机环境…</span>
+                    </span>
+                    <button type="button" class="btn primary" id="envFill" hidden>一键补齐缺失模组</button>
+                  </div>
+                  <div id="envDetails"></div>
+                </div>
+              </div>
+            </div>
+          </section>
           <div class="online-grid">
             <section class="panel glass online-card" id="onlineHostCard">
               <div class="online-card-heading"><span class="online-card-icon host" aria-hidden="true">⌂</span><div><h2>我是房主</h2><small>创建房间并把邀请码发给好友</small></div></div>
@@ -1059,7 +1157,6 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
               <button class="btn primary online-action" id="onlineHostStart" type="button">创建联机房间</button>
               <div class="online-result" id="onlineHostResult" hidden>
                 <label class="online-field"><span>发送给好友的邀请码</span><textarea id="onlineInviteCode" rows="2" readonly spellcheck="false"></textarea></label>
-                <label class="online-legacy-option" hidden><input type="checkbox" id="onlineInviteLegacy" />好友使用旧版 PEL？切换为长码</label>
                 <div class="online-result-actions"><button class="btn secondary" id="onlineInviteCopy" type="button">复制邀请码</button><small>有邀请码就能加入房间，请只发给信任的好友。</small></div>
               </div>
             </section>
@@ -1067,7 +1164,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             <section class="panel glass online-card" id="onlineJoinCard">
               <div class="online-card-heading"><span class="online-card-icon guest" aria-hidden="true">↗</span><div><h2>我是好友</h2><small>粘贴房主分享的邀请码加入</small></div></div>
               <p class="online-help">在这里粘贴邀请码，不用填端口号。加入后点“复制连接地址”，到游戏的“多人游戏 → 直接连接”里粘贴。</p>
-              <label class="online-field"><span>房间邀请码</span><textarea id="onlineInviteInput" rows="4" placeholder="粘贴 PEL1. 短码或 MCET1. 长码" spellcheck="false"></textarea></label>
+              <label class="online-field"><span>房间邀请码</span><textarea id="onlineInviteInput" rows="2" placeholder="粘贴房主分享的 PEL1. 短码" spellcheck="false"></textarea></label>
               <button class="btn primary online-action" id="onlineJoinStart" type="button">加入房间</button>
               <div class="online-result" id="onlineJoinResult" hidden>
                 <div class="online-address-box"><span>在 Minecraft 多人游戏中添加服务器</span><b id="onlineServerAddress">127.0.0.1:25565</b></div>
@@ -1078,7 +1175,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
           <section class="online-players glass" id="onlinePlayers" hidden aria-labelledby="onlinePlayersTitle">
             <div class="online-players-heading"><b id="onlinePlayersTitle">房间成员</b><span id="onlinePlayersCount">0 台</span></div>
-            <small>每 5 秒更新一次，显示你和每位好友的连接方式。好友在线不代表已经进入游戏。</small>
+            <small>每 5 秒更新与好友的连接方式和延迟。≈ 表示中转路径估算值，— 表示暂无数据。好友在线不代表已经进入游戏。</small>
             <div id="onlinePlayersList" role="list"></div>
             <p id="onlinePlayersMessage" role="status"></p>
           </section>
@@ -1173,7 +1270,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
               <button class="btn secondary" id="accountCustomSkinLoader" type="button">查看模组 ›</button>
             </div>
             <div class="account-list-head">
-              <div class="account-tabs" id="accountTabs">
+              <div class="account-tabs" data-segment-lens="button" id="accountTabs">
                 <button class="account-tab active" data-account-filter="microsoft">正版账号<span data-account-count="microsoft">0</span></button>
                 <button class="account-tab" data-account-filter="offline">离线账号<span data-account-count="offline">0</span></button>
                 <button class="account-tab" data-account-filter="authlib">第三方账号<span data-account-count="authlib">0</span></button>
@@ -1238,7 +1335,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                   <input id="crystalTransparency" aria-describedby="glassBackgroundHint" type="range" min="20" max="100" value="78">
                   <output id="crystalPercent" for="crystalTransparency">78%</output>
                 </div>
-                <div class="crystal-ink" role="group" aria-label="文字颜色" hidden>
+                <div class="crystal-ink" data-segment-lens="button" role="group" aria-label="文字颜色" hidden>
                   <button type="button" data-ink="dark" aria-pressed="false">深色字</button>
                   <button type="button" data-ink="light" aria-pressed="true">浅色字</button>
                 </div>
@@ -1263,7 +1360,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
               <div class="mem-config">
                 <div class="mem-config-row">
                   <span id="memModeLabel">内存分配</span>
-                  <div class="mem-modes" role="radiogroup" aria-labelledby="memModeLabel">
+                  <div class="mem-modes" data-segment-lens="radio" role="radiogroup" aria-labelledby="memModeLabel">
                     <label><input type="radio" name="memMode" id="memAuto" value="auto" /><span>自动</span></label>
                     <label><input type="radio" name="memMode" id="memCustom" value="custom" /><span>自定义</span></label>
                   </div>
@@ -1280,7 +1377,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                 <button class="btn secondary mem-clean-now mem-clean-deep" id="memCleanDeep" type="button" aria-describedby="memOptimizeHint">深度清理</button>
                 <details class="mem-optimize-details">
                   <summary>详情<span aria-hidden="true"></span></summary>
-                  <small class="mem-optimize-hint" id="memOptimizeHint">「立即清理」会跳过 PEL 和用它启动的游戏。「深度清理」会清理全系统的内存，可能短暂卡顿。启动游戏前自动清理只会释放 Windows 暂时不用的缓存。</small>
+                  <small class="mem-optimize-hint" id="memOptimizeHint">「立即清理」和启动前自动清理只回收低优先级待机缓存。「深度清理」还会裁剪工作集和文件缓存、刷新磁盘卷和注册表缓存，并合并重复内存页。</small>
                 </details>
               </div>
               <div class="mem-clean-status" id="memCleanStatus" role="status" aria-atomic="true"></div>
@@ -1329,7 +1426,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
               <details class="download-settings-details" id="serviceKeySettings">
                 <summary>个人服务密钥（可选）<span aria-hidden="true"></span></summary>
                 <div class="download-settings-detail-content">
-                  <div class="panelnote">没有个人密钥可以留空。密钥只为当前 Windows 用户加密保存。开源版不含内置 CurseForge 密钥。翻译服务优先用环境变量中的密钥。</div>
+                  <div class="panelnote">没有个人密钥可以留空。密钥只为当前 Windows 用户加密保存。CurseForge 优先用你的密钥，留空时会尝试用内置密钥。翻译服务优先用环境变量中的密钥。</div>
                   <div class="curseforge-key-field" data-key-service="translation">
                     <label for="personalTranslationKey">AI 翻译（默认 DeepSeek）</label> · <small role="status"></small>
                     <div class="curseforge-key-row">
@@ -1649,7 +1746,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
             </div>
             <div class="resource-save-folder" id="resourceSaveFolder" hidden>
               <h4 class="resource-download-label">下载方式</h4>
-              <div class="resource-destination-mode" role="radiogroup" aria-label="资源安装位置">
+              <div class="resource-destination-mode" data-segment-lens="radio" role="radiogroup" aria-label="资源安装位置">
                 <label><input id="resourceInstallToInstance" type="radio" name="resourceDestination" value="instance" checked /><span>安装到游戏</span></label>
                 <label><input id="resourceInstallToFolder" type="radio" name="resourceDestination" value="folder" /><span>另存到文件夹</span></label>
               </div>
@@ -1812,7 +1909,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                 <small id="modCartConfigHint">选择安装方式后检查兼容方案</small>
                 <button class="btn secondary" type="button" id="modCartRecheck" hidden>重新检查兼容性</button>
               </div>
-              <div class="mod-cart-mode" role="group" aria-label="安装方式">
+              <div class="mod-cart-mode" data-segment-lens="button" role="group" aria-label="安装方式">
                 <button id="modCartModeExisting" type="button" aria-pressed="false">已有实例</button>
                 <button id="modCartModeNew" type="button" aria-pressed="true">新建实例</button>
               </div>
@@ -2114,7 +2211,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
                   </div>
                 </div>
                 <div class="skin-install-row"><span>手臂模型</span>
-                  <div class="skin-variant-picker" role="group" aria-label="手臂模型">
+                  <div class="skin-variant-picker" data-segment-lens="button" role="group" aria-label="手臂模型">
                     <button type="button" data-skin-variant="classic">Steve</button><button type="button" data-skin-variant="slim">Alex</button>
                   </div>
                   <select id="skinInstallVariant" hidden aria-hidden="true"><option value="classic">经典 Steve</option><option value="slim">纤细 Alex</option></select>

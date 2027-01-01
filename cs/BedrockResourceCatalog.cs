@@ -120,8 +120,24 @@ namespace Pel
             };
         }
 
+        // Slugs are unique within a class, not across all Bedrock classes.
+        private static object MatchMcpedl(string slug)
+        {
+            if (!Regex.IsMatch(slug, @"\A[a-z0-9_-]{1,200}\z"))
+                throw new InvalidOperationException("无效的 MCPEDL 项目标识");
+            string path = "search?gameId=" + GameId + "&slug=" + slug + "&pageSize=50";
+            var cached = Cache<object>.Read(path);
+            if (cached != null) return cached;
+            var hits = Json.Arr(Json.Pick(Get(path), "data"))
+                .Where(row => string.Equals(Json.Str(Json.Pick(row, "slug"), ""), slug, StringComparison.OrdinalIgnoreCase))
+                .Select(ParseProject).Where(p => p != null).ToArray();
+            foreach (var p in hits) Cache<Project>.Save(p.id, p);
+            return Cache<object>.Save(path, new { hits, totalHits = hits.Length });
+        }
+
         internal static object Search(Dictionary<string, string> query)
         {
+            if (query.ContainsKey("mcpedl")) return MatchMcpedl(Param(query, "mcpedl"));
             string type = Param(query, "type", "all"), q = Param(query, "q");
             if (type != "all" && !Classes.ContainsKey(type)) throw new InvalidOperationException("未知的基岩版资源分类");
             if (q.Length > 100) throw new InvalidOperationException("关键词不能超过 100 个字符");

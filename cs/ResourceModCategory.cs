@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Pel
 {
@@ -43,6 +44,23 @@ namespace Pel
             { "gameplay", new[] { 422, 425 } },
             { "map", new[] { 423 } },
         };
+
+        // Keep each dimension separate: OR within one dimension, AND across dimensions.
+        internal static string[] Values(string raw)
+        {
+            return (raw ?? "").Split(',').Select(value => value.Trim()).Where(value => value.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        internal static string ModrinthFacets(string type, string mc, string loader, string category)
+        {
+            var groups = new List<string[]>();
+            if (!string.IsNullOrEmpty(type)) groups.Add(new[] { "project_type:" + type });
+            groups.Add(Values(mc).Select(v => "versions:" + v).ToArray());
+            groups.Add(Values(loader).Select(v => "categories:" + v).ToArray());
+            groups.Add(Values(category).SelectMany(ModrinthTags).Distinct().Select(v => "categories:" + v).ToArray());
+            return Geode.Core.Json.Stringify(groups.Where(group => group.Length > 0).ToArray());
+        }
 
         internal static bool IsKnown(string key)
         {

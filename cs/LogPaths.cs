@@ -31,9 +31,19 @@ namespace Pel
         {
             try
             {
+                AppendRedacted(category, DiagnosticLogs.Redact(message ?? ""));
+            }
+            catch { /* A failed redaction must never fall back to raw text. */ }
+        }
+
+        // Geode.Core.Log already redacts its shared file/UI/feedback line.
+        internal static void AppendRedacted(string category, string safeMessage)
+        {
+            try
+            {
                 string path = UnifiedFile;
                 string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " [" + category + "] "
-                    + DiagnosticLogs.Redact(message ?? "") + Environment.NewLine;
+                    + safeMessage + Environment.NewLine;
                 lock (WriteGate)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(path));

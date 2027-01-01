@@ -57,7 +57,7 @@ html[data-theme-style="classic"][data-theme="dark"] body #homeOverview > .overvi
   min-height:64px;
   box-sizing:border-box;
   transform:none!important;
-  transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s!important;
+  transition:background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),color var(--motion-fast)!important;
 }
 #viewSettings .theme-option-copy {
   display:grid;

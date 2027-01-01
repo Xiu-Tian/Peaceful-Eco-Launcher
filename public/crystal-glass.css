@@ -46,7 +46,7 @@ html[data-crystal-light-ink] .crystal-lens-clip > div {
 .crystal-lens-clip > .settling {
   opacity:0;
   transition:translate var(--press-out),scale var(--press-out),opacity ease-in-out;
-  transition-duration:480ms;
+  transition-duration:var(--motion-mid);
 }
 html[data-theme-family="crystal"] .tab-drag-lens {
   --lens-shadow:#00000012;
@@ -275,12 +275,14 @@ html[data-theme-family="crystal"] [data-lens-drag] > :is(.steam-tab,.instance-ta
   @media (prefers-reduced-motion:no-preference) {
     /* A normal click moves the button's own fill. Paint its brief glints
        on that same surface so they travel with it even on a fast reversal. */
-    html[data-theme-family="crystal"]:not(.reduce-motion) #appRoot :is(.steam-tab,.instance-tab).active::before {
-      background:
+    html[data-theme-family="crystal"]:not(.reduce-motion) #appRoot :is(.steam-tab,.instance-tab).active::before,
+    html[data-theme-family="crystal"]:not(.reduce-motion) [data-segment-lens] > :is(.active,[aria-selected="true"],[aria-pressed="true"],label:has(> input:checked))::before {
+      --segment-fill:
         radial-gradient(36% 2.5px at var(--crystal-tab-glint) top,#fff,transparent),
         radial-gradient(36% 2.5px at calc(100% - var(--crystal-tab-glint)) bottom,#fff,transparent),
-        var(--mat-lens) border-box no-repeat!important;
-      animation:crystal-tab-glide .46s ease-out;
+        var(--mat-lens);
+      background:var(--segment-fill) border-box no-repeat!important;
+      animation:crystal-tab-glide var(--motion-mid) ease-out;
     }
   }
   html[data-theme-family="crystal"][data-crystal-glass] #appRoot :is(

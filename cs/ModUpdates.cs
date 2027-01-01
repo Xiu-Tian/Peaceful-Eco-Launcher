@@ -16,7 +16,7 @@ namespace Pel
         private sealed class Entry
         {
             public string Name, OldName, OldHash, Project, CurrentId, CurrentDate, CurrentVersion;
-            public string NewName, NewHash, NewId, NewVersion, Url, Status = "unknown", Reason = "";
+            public string NewName, NewHash, Sha512, NewId, NewVersion, Url, Status = "unknown", Reason = "";
             public long Size;
             public bool Disabled, CurseForge;
             public Dictionary<string, object> Metadata;
@@ -81,14 +81,14 @@ namespace Pel
                 Modpack = IsModpack(id), Token = Guid.NewGuid().ToString("N") };
         }
 
-        private static void EnsureDirectory(string root)
+        internal static void EnsureDirectory(string root)
         {
             for (var dir = new DirectoryInfo(root); dir != null && dir.Exists; dir = dir.Parent)
                 if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("模组更新不支持重定向目录：" + dir.FullName);
         }
-        private static Dictionary<string, object> Request(string relative, object body, CancellationToken ct)
+        private static Dictionary<string, object> Request(string relative, object body, CancellationToken ct, bool officialOnly = false)
         {
-            var hosts = Store.SourceMode() == 1 ? new[] { "https://api.modrinth.com/v2" }
+            var hosts = officialOnly || Store.SourceMode() == 1 ? new[] { "https://api.modrinth.com/v2" }
                 : new[] { "https://mod.mcimirror.top/modrinth/v2", "https://api.modrinth.com/v2" };
             Exception last = null;
             bool notFound = false;
@@ -208,6 +208,10 @@ namespace Pel
             var file = files.FirstOrDefault(f => Json.Bool(Json.Pick(f, "primary"))) ?? (files.Count == 1 ? files[0] : null);
             if (file == null) throw new IOException("无法确定应安装的模组文件");
             string hash = Json.Str(Json.Pick(file, "hashes", "sha1"));
+            string strong = Json.Str(Json.Pick(file, "hashes", "sha512"));
+            if (strong != null && (strong.Length != 128 || !strong.All(Uri.IsHexDigit)))
+                throw new IOException("更新文件 SHA-512 格式无效");
+            entry.Sha512 = strong;
             string name = Json.Str(Json.Pick(file, "filename"));
             string url = Json.Str(Json.Pick(file, "url"));
             Uri uri;
@@ -323,6 +327,15 @@ namespace Pel
             finally { try { if (!queued && Directory.Exists(stage)) Directory.Delete(stage, true); } catch { } }
         }
 
+        private static void CheckStrongHash(string file, string expected)
+        {
+            if (expected == null) return; // Some providers publish only SHA-1.
+            using var stream = File.OpenRead(file);
+            using var sha = System.Security.Cryptography.SHA512.Create();
+            if (!string.Equals(U.Hex(sha.ComputeHash(stream)), expected, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("模组更新 SHA-512 不匹配，已保留原文件");
+        }
+
         private static void Commit(Plan plan, List<Entry> selected, string stage, string backup)
         {
             string mods = Path.Combine(plan.Root, "mods");
@@ -339,6 +352,7 @@ namespace Pel
                 if (!destinations.Add(target) || Directory.Exists(target) || (!string.Equals(original, target, StringComparison.OrdinalIgnoreCase) && File.Exists(target)))
                     throw new IOException("目标文件已存在或重复，未覆盖：" + entry.NewName);
                 if (!FileTransfer.IsUsable(Path.Combine(stage, entry.NewName), entry.NewHash, entry.Size)) throw new IOException("更新文件校验失败：" + entry.NewName);
+                CheckStrongHash(Path.Combine(stage, entry.NewName), entry.Sha512);
             }
             Directory.CreateDirectory(backup);
             var moved = new List<Entry>(); var committed = new List<Entry>();

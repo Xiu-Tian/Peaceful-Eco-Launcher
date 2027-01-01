@@ -1064,7 +1064,7 @@ namespace Pel
         private void UpdateLogPickerFrame()
         {
             // Only move the launcher-owned popup; the webpage and its HWND stay in place.
-            double t = logPickerClock.IsRunning ? Math.Min(1, logPickerClock.Elapsed.TotalMilliseconds / 145) : 1;
+            double t = logPickerClock.IsRunning ? Math.Min(1, logPickerClock.Elapsed.TotalMilliseconds / 140) : 1;
             double eased = 1 - Math.Pow(1 - t, 3);
             var frame = logPickerBounds;
             int offset = (int)Math.Round(7 * logPickerScale * (1 - eased));

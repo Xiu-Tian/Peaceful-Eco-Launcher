@@ -478,14 +478,11 @@ namespace Geode.Core
             if (package == null || string.IsNullOrEmpty(package.Url))
                 throw new Exception(VendorLabel(vendor) + " 没有返回 Java " + major + " 的下载信息");
 
-            string fileName = string.IsNullOrEmpty(package.FileName)
-                ? System.IO.Path.GetFileName(new Uri(package.Url).AbsolutePath)
-                : package.FileName;
             string archiveDir = string.IsNullOrEmpty(installRoot)
                 ? System.IO.Path.Combine(Pel.Store.StagingDir, "java")
                 : System.IO.Path.Combine(installRoot, ".cache");
             U.EnsureDir(archiveDir);
-            string archive = System.IO.Path.Combine(archiveDir, fileName);
+            string archive;
             using (job.ScopeProgress(0, 85))
             {
                 job.SetTotals(1, package.Size > 0 ? package.Size : 0);
@@ -493,7 +490,7 @@ namespace Geode.Core
                     + (package.Size > 0 ? U.Bytes(package.Size) : "大小未知") + "）";
                 try
                 {
-                    Downloader.DownloadFile(package.Url, null, archive, null, package.Size, job, true);
+                    archive = DownloadSelectedArchive(package, archiveDir, job);
                 }
                 catch (Exception downloadError)
                 {
@@ -521,16 +518,37 @@ namespace Geode.Core
                     }
 
                     package = refreshed;
-                    fileName = string.IsNullOrEmpty(package.FileName)
-                        ? System.IO.Path.GetFileName(new Uri(package.Url).AbsolutePath)
-                        : package.FileName;
-                    archive = System.IO.Path.Combine(archiveDir, fileName);
                     job.BeginPhase("使用刷新后的下载地址重试 Java " + major, 1, package.Size > 0 ? package.Size : 0, true);
-                    Downloader.DownloadFile(package.Url, null, archive, null, package.Size, job, true);
+                    archive = DownloadSelectedArchive(package, archiveDir, job);
                 }
             }
 
-            return InstallArchive(major, vendor, installRoot, archive, package.ReleaseName, job);
+            try { return InstallArchive(major, vendor, installRoot, archive, package.ReleaseName, job); }
+            finally { U.TryDelete(archive); }
+        }
+
+        private static string DownloadSelectedArchive(JavaPackage package, string dir, Job job)
+        {
+            if (!Uri.TryCreate(package.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
+                || uri.UserInfo.Length != 0 || !uri.IsDefaultPort || string.IsNullOrEmpty(uri.Host))
+                throw new InvalidDataException("Java 下载地址无效");
+            string archive = Path.Combine(dir, ".pel-java-" + Guid.NewGuid().ToString("N") + ".zip");
+            try
+            {
+                string expected = PackageHash(package.Hash, true);
+                if (package.Size > JavaAutoDownload.ArchiveLimit) throw new InvalidDataException("Java 安装包过大");
+                FileTransfer.DownloadPinnedArchiveAsync(package.Url, archive, JavaAutoDownload.ArchiveLimit,
+                    delta => { job.AddBytes(delta); job.Pump(); }, job.CancellationToken,
+                    (path, ct) =>
+                    {
+                        if (package.Size > 0 && new FileInfo(path).Length != package.Size)
+                            throw new InvalidDataException("Java 安装包与官方大小不符");
+                        JavaAutoDownload.VerifyArchive(path, expected, ct);
+                    }).GetAwaiter().GetResult();
+                job.AddFile(0);
+                return archive;
+            }
+            catch { U.TryDelete(archive); throw; }
         }
 
         private static DownloadResult InstallArchive(int major, string vendor, string installRoot, string archive, string releaseName, Job job)
@@ -539,39 +557,58 @@ namespace Geode.Core
             job.Phase = "解压 Java " + major;
             string baseDir = string.IsNullOrEmpty(installRoot) ? Paths.JavaCacheDir : installRoot;
             U.EnsureDir(baseDir);
-            string home = System.IO.Path.Combine(baseDir,
-                vendor + "-" + major + "-" + Guid.NewGuid().ToString("N").Substring(0, 6));
-            U.EnsureDir(home);
+            string home = Path.Combine(baseDir, vendor + "-" + major + "-" + Guid.NewGuid().ToString("N").Substring(0, 12));
             string tmp = home + ".tmp";
-            U.EnsureDir(tmp);
-            ZipFile.ExtractToDirectory(archive, tmp);
-            // zip 内通常有一层 jdk-xx 目录
-            string[] entries = Directory.GetDirectories(tmp);
-            string root = entries.Length == 1 ? entries[0] : tmp;
-            if (entries.Length == 1)
+            if (Directory.Exists(tmp) || Directory.Exists(home)) throw new IOException("Java 安装目录已存在");
+            Directory.CreateDirectory(tmp);
+            try
             {
-                MoveDir(root, home);
-                try { Directory.Delete(tmp, true); } catch { }
+                ExtractJavaArchive(archive, tmp, job.CancellationToken);
+                string root = tmp;
+                if (!File.Exists(Path.Combine(root, "bin", "java.exe")))
+                    root = Directory.GetDirectories(tmp).FirstOrDefault(d => File.Exists(Path.Combine(d, "bin", "java.exe")));
+                if (root == null) throw new InvalidDataException("Java 解压后未找到 java.exe");
+                job.CancellationToken.ThrowIfCancellationRequested();
+                Directory.Move(root, home);
             }
-            else
-            {
-                MoveDir(tmp, home);
-            }
-
-            string javaExe = System.IO.Path.Combine(home, "bin", "java.exe");
-            if (!File.Exists(javaExe))
-            {
-                // 有些包多一层目录
-                foreach (string d in Directory.GetDirectories(home))
-                {
-                    string p = System.IO.Path.Combine(d, "bin", "java.exe");
-                    if (File.Exists(p)) { javaExe = p; home = d; break; }
-                }
-            }
-            if (!File.Exists(javaExe)) throw new Exception("Java 解压后未找到 java.exe");
-            try { File.Delete(archive); } catch { }
+            finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+            string javaExe = Path.Combine(home, "bin", "java.exe");
             Log.Info("Java " + major + " (" + vendor + ") 已安装到 " + home);
             return new DownloadResult { JavaPath = javaExe, Home = home, Version = releaseName };
+        }
+
+        private static void ExtractJavaArchive(string archive, string tmp, System.Threading.CancellationToken token)
+        {
+            using var zip = ZipFile.OpenRead(archive);
+            long remaining = 4L * 1024 * 1024 * 1024;
+            if (zip.Entries.Count > 100000) throw new InvalidDataException("Java 安装包文件过多");
+            var buffer = new byte[65536];
+            var invalid = Path.GetInvalidFileNameChars();
+            foreach (var entry in zip.Entries)
+            {
+                token.ThrowIfCancellationRequested();
+                string name = entry.FullName.Replace('\\', '/');
+                bool directory = name.EndsWith("/", StringComparison.Ordinal);
+                string[] parts = (directory ? name.Substring(0, name.Length - 1) : name).Split('/');
+                if (parts.Any(p => p.Length == 0 || p.EndsWith(".", StringComparison.Ordinal) || p.EndsWith(" ", StringComparison.Ordinal)
+                    || p.IndexOfAny(invalid) >= 0 || Regex.IsMatch(p, @"^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]) *(?:\.|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    || entry.Length > remaining || (directory && entry.Length != 0))
+                    throw new InvalidDataException("Java 安装包路径或大小无效");
+                string target = Path.Combine(tmp, name);
+                if (directory) { Directory.CreateDirectory(target); continue; }
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                using var input = entry.Open();
+                using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                int count;
+                while ((count = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (count > entry.Length - output.Position) throw new InvalidDataException("Java 文件超过声明大小");
+                    output.Write(buffer, 0, count);
+                }
+                if (output.Position != entry.Length) throw new InvalidDataException("Java 文件不完整");
+                remaining -= output.Position;
+            }
         }
 
         private sealed class JavaPackage
@@ -580,6 +617,7 @@ namespace Geode.Core
             public string FileName = "";
             public long Size = -1;
             public string ReleaseName = "";
+            public string Hash;
             public bool IsMirror;
         }
 
@@ -652,6 +690,7 @@ namespace Geode.Core
                 {
                     Url = listing + Uri.EscapeDataString(official.FileName),
                     FileName = official.FileName,
+                    Hash = official.Hash,
                     Size = official.Size,
                     ReleaseName = official.ReleaseName + " (清华镜像)",
                     IsMirror = true,
@@ -674,9 +713,14 @@ namespace Geode.Core
             var first = Json.AsObject(json[0]);
             var binary = Json.Obj(first, "binary");
             var package = Json.Obj(binary, "package");
+            string link = Json.Str(package, "link");
+            if (!JavaAutoDownload.OfficialUrl(link, "github.com", "/adoptium/temurin" + major + "-binaries/releases/download/")
+                && !JavaAutoDownload.OfficialUrl(link, "api.adoptium.net", "/v3/binary/"))
+                throw new InvalidDataException("Temurin 下载地址不是官方来源");
             return new JavaPackage
             {
-                Url = Json.Str(package, "link"),
+                Hash = PackageHash(Json.Str(package, "checksum"), true),
+                Url = link,
                 FileName = Json.Str(package, "name"),
                 Size = Json.Long(package, "size", -1),
                 ReleaseName = Json.Str(first, "release_name", "Temurin " + major),
@@ -698,8 +742,20 @@ namespace Geode.Core
                 if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(downloadUrl)
                     || name.IndexOf("-fx-", StringComparison.OrdinalIgnoreCase) >= 0
                     || name.IndexOf("-crac-", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (!JavaAutoDownload.OfficialUrl(downloadUrl, "cdn.azul.com", "/zulu/bin/")
+                    || new Uri(downloadUrl).AbsolutePath != "/zulu/bin/" + name) continue;
+                string hash = Json.Str(package, "sha256_hash");
+                if (string.IsNullOrEmpty(hash))
+                {
+                    if (!Guid.TryParse(Json.Str(package, "package_uuid"), out var id)) continue;
+                    string detailUrl = "https://api.azul.com/metadata/v1/zulu/packages/" + id.ToString("D");
+                    var detail = Json.AsObject(Json.Parse(Downloader.GetString(detailUrl, null, job)));
+                    if (detail == null || Json.Str(detail, "download_url") != downloadUrl) continue;
+                    hash = Json.Str(detail, "sha256_hash");
+                }
                 return new JavaPackage
                 {
+                    Hash = PackageHash(hash, true),
                     Url = downloadUrl,
                     FileName = name,
                     Size = Json.Long(package, "size", -1),
@@ -715,7 +771,11 @@ namespace Geode.Core
             var root = Json.AsObject(Json.Parse(Downloader.GetString(api, null, job)));
             if (root == null) return null;
             string releaseName = Json.Str(root, "name", "Dragonwell " + major);
-            foreach (object item in Json.Arr(root, "assets"))
+            string tag = Json.Str(root, "tag_name");
+            if (string.IsNullOrWhiteSpace(tag)) return null;
+            string prefix = "/dragonwell-project/dragonwell" + major + "/releases/download/";
+            var files = Json.Arr(root, "assets");
+            foreach (object item in files)
             {
                 var asset = Json.AsObject(item);
                 if (asset == null) continue;
@@ -726,9 +786,27 @@ namespace Geode.Core
                     || name.IndexOf("x64", StringComparison.OrdinalIgnoreCase) < 0
                     || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                     || name.IndexOf("sbom", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (!JavaAutoDownload.OfficialUrl(downloadUrl, "github.com", prefix)
+                    || Uri.UnescapeDataString(new Uri(downloadUrl).AbsolutePath) != prefix + tag + "/" + name) continue;
+                string digest = Json.Str(asset, "digest");
+                if (string.IsNullOrEmpty(digest))
+                {
+                    foreach (object candidate in files)
+                    {
+                        var sidecar = Json.AsObject(candidate);
+                        if (sidecar == null) continue;
+                        string suffix = Json.Str(sidecar, "name") == name + ".sha256" ? ".sha256"
+                            : Json.Str(sidecar, "name") == name + ".sha256.txt" ? ".sha256.txt" : null;
+                        if (suffix == null || Json.Str(sidecar, "browser_download_url") != downloadUrl + suffix
+                            || Json.Long(sidecar, "size", -1) is < 64 or > 4096) continue;
+                        digest = SidecarHash(Downloader.GetString(downloadUrl + suffix, null, job), name);
+                        break;
+                    }
+                }
                 return new JavaPackage
                 {
                     Url = downloadUrl,
+                    Hash = PackageHash(digest, true),
                     FileName = name,
                     Size = Json.Long(asset, "size", -1),
                     ReleaseName = releaseName,
@@ -737,21 +815,23 @@ namespace Geode.Core
             return null;
         }
 
-        private static void MoveDir(string from, string to)
+        private static string SidecarHash(string text, string name)
         {
-            U.EnsureDir(to);
-            foreach (string dir in Directory.GetDirectories(from))
-            {
-                string target = System.IO.Path.Combine(to, System.IO.Path.GetFileName(dir));
-                if (Directory.Exists(target)) Directory.Delete(target, true);
-                Directory.Move(dir, target);
-            }
-            foreach (string file in Directory.GetFiles(from))
-            {
-                string target = System.IO.Path.Combine(to, System.IO.Path.GetFileName(file));
-                if (File.Exists(target)) File.Delete(target);
-                File.Move(file, target);
-            }
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 4096)
+                throw new InvalidDataException("Java 摘要文件无效");
+            var parts = text.Trim().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length != 1 && (parts.Length != 2 || (parts[1] != name && parts[1] != "*" + name)))
+                throw new InvalidDataException("Java 摘要文件名不匹配");
+            return PackageHash(parts[0], true);
+        }
+
+        private static string PackageHash(string value, bool required)
+        {
+            if (!required && string.IsNullOrEmpty(value)) return null;
+            if (value != null && value.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) value = value.Substring(7);
+            if (value == null || value.Length != 64 || !value.All(Uri.IsHexDigit))
+                throw new InvalidDataException("Java 发行版 SHA-256 无效");
+            return value;
         }
 
         #endregion

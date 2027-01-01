@@ -67,7 +67,7 @@ html[data-theme="dark"] .account-third-server-reset:hover{background:rgba(90,210
 .account-status :is(a,.account-status-action):hover{color:var(--pel-ui-text)}
 .account-status .account-status-action{display:block;margin-top:4px;padding:0;border:0;background:transparent;color:var(--pel-ui-accent);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .account-status.pending{color:#9b792f}
-.account-profile-picker{display:grid;gap:2px;margin-top:9px;padding:10px;border:1px solid #d7ebdf;border-radius:12px;background:linear-gradient(135deg,rgba(237,249,241,.94),rgba(250,253,251,.94));animation:account-profile-in .18s cubic-bezier(.2,.8,.25,1) both}
+.account-profile-picker{display:grid;gap:2px;margin-top:9px;padding:10px;border:1px solid #d7ebdf;border-radius:12px;background:linear-gradient(135deg,rgba(237,249,241,.94),rgba(250,253,251,.94));animation:account-profile-in var(--motion-fast) cubic-bezier(.2,.8,.25,1) both}
 .account-profile-picker[hidden]{display:none}
 .account-profile-note{font-size:var(--pel-caption);line-height:1.5;color:#567463}
 .account-profile-picker .account-select-wrap{margin-top:5px;background:rgba(255,255,255,.8)}
@@ -86,7 +86,7 @@ html[data-theme="dark"] .account-third-server-reset:hover{background:rgba(90,210
 .account-offline-skin-note .btn{flex:none;white-space:nowrap}
 .account-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 0 11px;border-bottom:1px solid rgba(205,223,214,.65)}
 .account-tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.account-tab{position:relative;overflow:hidden;border:0;background:transparent;color:#60766b;border-radius:999px;padding:8px 13px;font:600 var(--pel-body) inherit;cursor:pointer;transition:background .2s,color .2s,transform .18s}
+.account-tab{position:relative;overflow:hidden;border:0;background:transparent;color:#60766b;border-radius:999px;padding:8px 13px;font:600 var(--pel-body) inherit;cursor:pointer;transition:background var(--motion-fast),color var(--motion-fast),transform var(--motion-fast)}
 .account-tab:hover{background:rgba(255,255,255,.62);color:#2f7552}
 .account-tab.active{background:rgba(151,225,177,.30);color:#286b48}
 .account-tab span{margin-left:5px;font-weight:500;opacity:.78}
@@ -112,7 +112,7 @@ html[data-theme="dark"] .account-third-server-reset:hover{background:rgba(90,210
 .skin-field .cs-trigger:hover,.skin-field .cs.open .cs-trigger{background:#fff!important;border-color:#76c997!important;box-shadow:0 0 0 3px rgba(101,180,131,.12)!important}
 .skin-field .cs-caret{color:#6c8978}
 .skin-file{display:flex;align-items:center;gap:8px;font-size:var(--pel-caption);color:#64776d;min-height:31px}
-.skin-file-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid #cfe5d8;border-radius:8px;background:#f4fbf6;color:#3c7f58;font-size:var(--pel-caption);font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s,border-color .18s}
+.skin-file-btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border:1px solid #cfe5d8;border-radius:8px;background:#f4fbf6;color:#3c7f58;font-size:var(--pel-caption);font-weight:700;white-space:nowrap;cursor:pointer;transition:background var(--motion-fast),border-color var(--motion-fast)}
 .skin-file-btn:hover{background:#e7f8ed;border-color:#a8d8b9}
 .skin-file-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8a9c92;font-size:var(--pel-caption)}
 .skin-upload-btn{padding:9px 12px;font-size:var(--pel-caption);align-self:start}
@@ -173,15 +173,15 @@ html[data-theme="dark"] .skin-cape-hide{color:var(--dark-muted)}
 .account-row-type.offline .type-dot{background:#9aa8a1}
 .account-row-last{font-size:var(--pel-caption);color:#7c8e84;line-height:1.45}
 .account-current-badge{display:inline-flex;align-items:center;width:max-content;margin-top:3px;padding:2px 6px;border-radius:999px;background:#dff5e8;color:#34845a;font-size:var(--pel-micro)}
-.account-row-menu-btn{position:relative;overflow:hidden;border:0;border-radius:7px;background:transparent;color:#71867b;font-size:19px;cursor:pointer;padding:4px;line-height:1;transition:color .2s,background .2s,transform .16s}
+.account-row-menu-btn{position:relative;overflow:hidden;border:0;border-radius:7px;background:transparent;color:#71867b;font-size:19px;cursor:pointer;padding:4px;line-height:1;transition:color var(--motion-fast),background var(--motion-fast),transform var(--motion-fast)}
 .account-row-menu-btn:hover{color:#2d6f4e;background:rgba(255,255,255,.55)}
 .account-row-menu-btn:active{background:rgba(218,243,226,.9)}
 .account-row-menu-btn.menu-open{color:#2d6f4e;background:#e1f5e8;transform:rotate(90deg)}
-.account-row-login{position:relative;overflow:hidden;border:1px solid #d4e6dc;border-radius:999px;background:rgba(255,255,255,.64);color:#4e7361;padding:7px 14px;font:600 var(--pel-caption) inherit;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,transform .16s}
+.account-row-login{position:relative;overflow:hidden;border:1px solid #d4e6dc;border-radius:999px;background:rgba(255,255,255,.64);color:#4e7361;padding:7px 14px;font:600 var(--pel-caption) inherit;cursor:pointer;white-space:nowrap;transition:background var(--motion-fast),border-color var(--motion-fast),transform var(--motion-fast)}
 .account-row-login:hover{background:#fff;border-color:#afd5bd}
 .account-row-login.current{background:transparent;border-color:transparent;color:#4b9b6d;cursor:default}
 .account-menu{position:absolute;right:10px;left:auto;top:auto;bottom:calc(100% + 6px);z-index:40;min-width:142px;max-width:calc(100vw - 16px);display:grid;transform-origin:bottom right}
-.account-menu button{position:relative;overflow:hidden;border:0;background:transparent;border-radius:9px;padding:8px 10px;text-align:left;color:#385b4c;font:inherit;font-size:12px;cursor:pointer;transition:background .18s,color .18s,transform .15s}
+.account-menu button{position:relative;overflow:hidden;border:0;background:transparent;border-radius:9px;padding:8px 10px;text-align:left;color:#385b4c;font:inherit;font-size:12px;cursor:pointer;transition:background var(--motion-fast),color var(--motion-fast),transform var(--motion-fast)}
 .account-menu button:hover{background:#eaf7ef}
 .account-menu button:active{background:#dff3e7}
 .account-menu button.danger{color:#b35f58}

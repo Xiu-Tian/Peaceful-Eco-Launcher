@@ -271,19 +271,10 @@ namespace Geode.Core
                 && (DateTime.UtcNow - cached.At).TotalSeconds < 45)
                 return new ModrinthSearchResult { Hits = cached.Result.Hits.Select(hit => hit.CloneForSearch()).ToList(), TotalHits = cached.Result.TotalHits };
 
-            var facets = new List<string>();
-            if (!string.IsNullOrEmpty(projectType)) facets.Add("[\"project_type:" + projectType + "\"]");
-            if (!string.IsNullOrEmpty(gameVersion)) facets.Add("[\"versions:" + gameVersion + "\"]");
-            if (!string.IsNullOrEmpty(loader)) facets.Add("[\"categories:" + loader + "\"]");
-            string[] categoryTags = Pel.ResourceModCategory.ModrinthTags(modCategory);
-            if (categoryTags.Length > 0)
-                facets.Add("[\"categories:" + string.Join("\",\"categories:", categoryTags) + "\"]");
-
+            string facets = Pel.ResourceModCategory.ModrinthFacets(projectType, gameVersion, loader, modCategory);
             string url = BaseUrl + "/search?query=" + Uri.EscapeDataString(query ?? string.Empty)
                 + "&limit=" + limit + "&offset=" + offset + "&index=" + Uri.EscapeDataString(index ?? "relevance");
-            if (facets.Count > 0)
-                url += "&facets=" + Uri.EscapeDataString("[" + string.Join(",", facets.ToArray()) + "]");
-
+            if (facets != "[]") url += "&facets=" + Uri.EscapeDataString(facets);
             HttpApi.Response resp = timeoutMs > 0 ? HttpApi.GetWithTimeout(url, timeoutMs) : HttpApi.Get(url, null);
             if (resp == null) throw new TimeoutException("Modrinth 搜索超时");
             if (resp.Json == null) throw new Exception("Modrinth 搜索失败（HTTP " + resp.Status + "）");

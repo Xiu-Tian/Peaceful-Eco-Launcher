@@ -662,6 +662,9 @@ namespace Pel
         // web message supply arbitrary source paths. Chromium uses AdditionalObjects.
         private string _dropToken;
         private string[] _dropFiles;
+        private string _previewToken;
+        private string[] _previewFiles;
+        private ContentDrop.Preview[] _previewItems;
         private static string[] DroppedPaths(IDataObject data)
         {
             try { return data?.GetData(DataFormats.FileDrop) as string[]; }
@@ -907,7 +910,7 @@ namespace Pel
             _revealTimer = new System.Windows.Forms.Timer { Interval = 15 };
             _revealTimer.Tick += (s, e) =>
             {
-                double t = clock.Elapsed.TotalMilliseconds / 220;
+                double t = clock.Elapsed.TotalMilliseconds / 245;
                 if (t >= 1) Finish();
                 else Opacity = 1 - (1 - t) * (1 - t);
             };
@@ -1296,11 +1299,8 @@ namespace Pel
                     + ";WebView2SDK=" + WebViewDiagnostics.SdkVersion
                     + ";uiThreadId=" + Thread.CurrentThread.ManagedThreadId
                     + ";invokeRequired=" + (IsHandleCreated && InvokeRequired)));
-                startupStage = "解压前端资源";
-                _webViewStartupStage = startupStage;
-                _webDir = WebAssets.EnsureExtracted();
-                StartupTrace.Mark("前端资源就绪");
-                Geode.Core.Log.Info("[startup] 前端资源 " + startupTimer.ElapsedMilliseconds + "ms");
+                // WebView2 can initialize independently of unpacking the local files.
+                var webDirectory = WebAssets.PreparedDirectory();
                 startupTimer.Restart();
                 _webViewStartupStage = startupStage = "检查 WebView2 路径覆盖";
                 environmentOverrides = WebViewPaths.CaptureAndClearEnvironmentOverrides(Distribution.Root);
@@ -1546,6 +1546,12 @@ namespace Pel
                 }
                 catch { }
 
+                _webViewStartupStage = startupStage = "解压前端资源";
+                var waitForAssets = Stopwatch.StartNew();
+                _webDir = await webDirectory.ConfigureAwait(true);
+                if (_exitCleanupStarted || IsDisposed) return;
+                StartupTrace.Mark("前端资源就绪");
+                Geode.Core.Log.Info("[startup] 等待前端资源 " + waitForAssets.ElapsedMilliseconds + "ms");
                 _webViewStartupStage = startupStage = "映射启动器页面目录";
                 core.SetVirtualHostNameToFolderMapping("mcl.local", _webDir, CoreWebView2HostResourceAccessKind.Allow);
                 core.SetVirtualHostNameToFolderMapping("pel-cache.local", ReleaseImageCache.CacheDirectory, CoreWebView2HostResourceAccessKind.Allow);
@@ -1563,21 +1569,64 @@ namespace Pel
                 core.LaunchingExternalUriScheme += (s, ev) => { ev.Cancel = true; };
                 core.WebMessageReceived += OnWebMessage;
                 PublishWindowState();
+                var browserPid = core.BrowserProcessId;
+                var startView = Environment.GetEnvironmentVariable("MCL_VIEW");
+                string startUrl = "https://mcl.local/index.html" + (string.IsNullOrEmpty(startView) ? "" : "#" + startView);
+                bool pageLoaded = false, retryUsed = false, recoveryQueued = false, startupFailed = false;
+                void RecoverNavigation(string detail, bool browserExited)
+                {
+                    if (_exitCleanupStarted || IsDisposed || startupFailed) return;
+                    if (browserExited) retryUsed = true; // The controller cannot navigate again.
+                    if (recoveryQueued) return;
+                    recoveryQueued = true;
+                    BeginInvoke(new Action(() =>
+                    {
+                        recoveryQueued = false;
+                        if (_exitCleanupStarted || IsDisposed || pageLoaded || startupFailed) return;
+                        if (!retryUsed)
+                        {
+                            retryUsed = true;
+                            StartupTrace.Mark("启动页面重试 1/1：" + detail);
+                            try { core.Navigate(startUrl); return; }
+                            catch (Exception error)
+                            {
+                                detail += "；重试失败 HRESULT=0x" + error.HResult.ToString("X8");
+                            }
+                        }
+                        startupFailed = true;
+                        StartupTrace.Mark(detail);
+                        SplashForm.DismissForError();
+                        MessageBox.Show(detail + "\n请重新启动 PEL，诊断信息已写入启动日志。",
+                            "Peaceful Eco Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        if (!IsDisposed && !_exitCleanupStarted) Close();
+                    }));
+                }
                 core.ProcessFailed += (sender, ev) =>
                 {
-                    string failedProcessPath = _webViewRuntimePath;
-                    string failedProcessVersion = _webViewRuntimeVersion;
-                    string failure = "WebView2 ProcessFailed；stage=" + _webViewStartupStage
-                        + "；kind=" + ev.ProcessFailedKind + "；reason=" + ev.Reason
-                        + "；description=" + ev.ProcessDescription + "；exitCode=" + ev.ExitCode
-                        + "；failureModule=" + (string.IsNullOrWhiteSpace(ev.FailureSourceModulePath) ? "(none)" : WebViewDiagnostics.SafePath(ev.FailureSourceModulePath))
-                        + "；browserPid=" + core.BrowserProcessId + "；runtime=" + webViewRuntime
-                        + "；runtimePath=" + WebViewDiagnostics.SafePath(failedProcessPath) + "；imageVersion=" + failedProcessVersion
-                        + "；profile=" + WebViewDiagnostics.SafePath(profile) + "；GPU禁用诊断=" + _webViewDiagnosticNoGpu;
-                    Geode.Core.Log.Error(WebViewDiagnostics.SafeText("[webview2] " + failure + "；processes=" + WebViewDiagnostics.ProcessSnapshot(core.Environment)));
-                    StartupTrace.Mark(WebViewDiagnostics.SafeText(failure));
+                    if (_exitCleanupStarted || IsDisposed) return;
+                    try
+                    {
+                        var kind = ev.ProcessFailedKind;
+                        if (!pageLoaded && (kind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
+                            kind == CoreWebView2ProcessFailedKind.BrowserProcessExited))
+                            RecoverNavigation("启动页面进程退出：" + kind, kind == CoreWebView2ProcessFailedKind.BrowserProcessExited);
+                        string failedProcessPath = _webViewRuntimePath;
+                        string failedProcessVersion = _webViewRuntimeVersion;
+                        string failure = "WebView2 ProcessFailed；stage=" + _webViewStartupStage
+                            + "；kind=" + ev.ProcessFailedKind + "；reason=" + ev.Reason
+                            + "；description=" + ev.ProcessDescription + "；exitCode=" + ev.ExitCode
+                            + "；failureModule=" + (string.IsNullOrWhiteSpace(ev.FailureSourceModulePath) ? "(none)" : WebViewDiagnostics.SafePath(ev.FailureSourceModulePath))
+                            + "；browserPid=" + browserPid + "；runtime=" + webViewRuntime
+                            + "；runtimePath=" + WebViewDiagnostics.SafePath(failedProcessPath) + "；imageVersion=" + failedProcessVersion
+                            + "；profile=" + WebViewDiagnostics.SafePath(profile) + "；GPU禁用诊断=" + _webViewDiagnosticNoGpu;
+                        StartupTrace.Mark(WebViewDiagnostics.SafeText(failure));
+                        Geode.Core.Log.Error(WebViewDiagnostics.SafeText("[webview2] " + failure));
+                    }
+                    catch (Exception error)
+                    {
+                        StartupTrace.Mark("WebView2 ProcessFailed；诊断异常 HRESULT=0x" + error.HResult.ToString("X8"));
+                    }
                 };
-                int startupNavigationRetries = 0;
                 core.NavigationCompleted += (s, ev) =>
                 {
                     try
@@ -1587,6 +1636,9 @@ namespace Pel
                     catch { }
                     if (ev.IsSuccess)
                     {
+                        if (pageLoaded || startupFailed || _exitCleanupStarted || IsDisposed) return;
+                        pageLoaded = true;
+                        _webViewStartupStage = "等待首屏初始化";
                         StartupTrace.Mark("页面导航完成");
                         var handler = Ready;
                         if (handler != null) handler();
@@ -1596,25 +1648,12 @@ namespace Pel
                         string detail = "启动页面导航失败：" + ev.WebErrorStatus;
                         StartupTrace.Mark(detail);
                         Geode.Core.Log.Warn("[webview2] " + detail);
-                        if (startupNavigationRetries++ == 0)
-                        {
-                            BeginInvoke(new Action(() =>
-                            {
-                                if (!_exitCleanupStarted && !IsDisposed)
-                                    core.Navigate("https://mcl.local/index.html");
-                            }));
-                        }
-                        else
-                        {
-                            MessageBox.Show(detail + "\n请重新启动 PEL，诊断信息已写入启动日志。",
-                                "Peaceful Eco Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
+                        if (!pageLoaded) RecoverNavigation(detail, false);
                     }
                 };
-                var startView = Environment.GetEnvironmentVariable("MCL_VIEW");
                 startupStage = "加载启动器页面";
                 _webViewStartupStage = startupStage;
-                core.Navigate("https://mcl.local/index.html" + (string.IsNullOrEmpty(startView) ? "" : "#" + startView));
+                core.Navigate(startUrl);
             }
             catch (OperationCanceledException) when (_exitCleanupStarted || IsDisposed) { }
             catch (Exception ex)
@@ -1690,13 +1729,13 @@ namespace Pel
 
         private async void OnWebMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
-            // Both message origin and current top-level document must be trusted.
-            if (!IsLauncherDocument(e.Source) || !IsLauncherDocument(webView21.Source?.AbsoluteUri)) return;
             int id = 0;
             string requestRoute = "未知";
             string loginNonce = null;
             try
             {
+                // Source getters may throw when the browser disconnects during delivery.
+                if (!IsLauncherDocument(e.Source) || !IsLauncherDocument(webView21.Source?.AbsoluteUri)) return;
                 var msg = Json.Obj(Json.Parse(e.WebMessageAsJson));
                 id = (int)Json.Long(msg.ContainsKey("id") ? msg["id"] : null);
                 var path = Json.Str(msg.ContainsKey("path") ? msg["path"] : null);
@@ -1765,7 +1804,31 @@ namespace Pel
                     return;
                 }
 
-                if (path == "/sys/content/drop")
+                if (path == "/sys/content/import-detected" || path == "/sys/content/cancel-preview")
+                {
+                    if (_previewToken == null || Json.Str(Json.Pick(body, "token")) != _previewToken)
+                        throw new InvalidOperationException("拖入已失效，请重新拖入文件");
+                    var files = _previewFiles;
+                    var items = _previewItems;
+                    _previewToken = null;
+                    _previewFiles = null;
+                    _previewItems = null;
+                    if (path == "/sys/content/cancel-preview")
+                    {
+                        Reply(new Dictionary<string, object> { { "id", id }, { "data", true } });
+                        return;
+                    }
+                    if (string.IsNullOrWhiteSpace(Json.Str(Json.Pick(body, "gameDir"))))
+                        throw new InvalidOperationException("请选择实例目录");
+                    var result = await Task.Run(() =>
+                    {
+                        using (Store.UseGameDir(Store.ResolveRequestGameDir(path, body)))
+                            return GameContent.ImportDetected(Json.Str(Json.Pick(body, "id")), files, items);
+                    });
+                    Reply(new Dictionary<string, object> { { "id", id }, { "data", result } });
+                    return;
+                }
+                if (path == "/sys/content/drop" || path == "/sys/content/inspect")
                 {
                     string token = Json.Str(Json.Pick(body, "dropToken"));
                     var files = new List<string>();
@@ -1779,6 +1842,30 @@ namespace Pel
                             if (file == null) throw new InvalidOperationException("请拖入本地文件");
                             files.Add(file.Path);
                         }
+                    }
+                    if (path == "/sys/content/inspect")
+                    {
+                        if (files.Count < 1 || files.Count > 100) throw new InvalidOperationException("每次请拖入 1–100 项");
+                        var items = await Task.Run(() => files.Select(ContentDrop.Inspect).ToArray());
+                        if (items.Length == 1 && items[0].kind == "modpack")
+                        {
+                            AcceptDroppedModpack(files[0]);
+                            Reply(new Dictionary<string, object> { { "id", id }, { "data", new { items } } });
+                            return;
+                        }
+                        if (Json.Str(Json.Pick(body, "fallback")) == "saves" && items.All(item => item.kind == ""))
+                        {
+                            _dropFiles = files.ToArray();
+                            _dropToken = Guid.NewGuid().ToString("N");
+                            Reply(new Dictionary<string, object> { { "id", id }, { "data", new { saveToken = _dropToken } } });
+                            return;
+                        }
+                        // Only a one-shot handle crosses the bridge, never user-supplied source paths.
+                        _previewToken = Guid.NewGuid().ToString("N");
+                        _previewFiles = files.ToArray();
+                        _previewItems = items;
+                        Reply(new Dictionary<string, object> { { "id", id }, { "data", new { token = _previewToken, items } } });
+                        return;
                     }
                     object result;
                     using (Store.UseGameDir(Store.ResolveRequestGameDir(path, body)))
@@ -1857,6 +1944,11 @@ namespace Pel
                 {
                     switch (path)
                     {
+                        case "/win/memory-target":
+                            bool idle = Json.Bool(Json.Pick(body, "idle"));
+                            if (idle || WindowState != FormWindowState.Minimized)
+                                SetWebViewMemoryTarget(webView21, !idle);
+                            break;
                         case "/win/language":
                             SaveLanguage(Json.Pick(body, "language") as string);
                             break;
@@ -1898,10 +1990,17 @@ namespace Pel
 
                 if (path == "/sys/log")
                 {
-                    var logMsg = DiagnosticLogs.Redact(Json.Str(body != null && body.ContainsKey("msg") ? body["msg"] : null, ""));
-                    Geode.Core.Log.Warn("前端：" + logMsg);
-                    if (logMsg.Contains("[boot]")) { StartupTrace.Mark("首页解锁：" + logMsg); LauncherUpdater.MarkHealthy(); }
-                    try { LogPaths.Append("WebView", logMsg); } catch { }
+                    var logMsg = Json.Str(body != null && body.ContainsKey("msg") ? body["msg"] : null, "") ?? "";
+                    // Log.Write redacts before fan-out; keep a single copy in the unified log.
+                    if (logMsg.StartsWith("[boot] 首屏 ", StringComparison.Ordinal))
+                    {
+                        _webViewStartupStage = "首页已就绪";
+                        Geode.Core.Log.Info(StartupTrace.Format("首页解锁：" + logMsg));
+                        LauncherUpdater.MarkHealthy();
+                    }
+                    else if (logMsg.StartsWith("[boot]", StringComparison.Ordinal))
+                        Geode.Core.Log.Warn(StartupTrace.Format("前端：" + logMsg));
+                    else Geode.Core.Log.Warn("前端：" + logMsg);
                     Reply(new Dictionary<string, object> { { "id", id }, { "data", new Dictionary<string, object> { { "ok", true } } } });
                     return;
                 }
@@ -2065,10 +2164,14 @@ namespace Pel
                         if (!IsDisposed && IsLauncherDocument(webView21.Source?.AbsoluteUri))
                             Reply(new Dictionary<string, object> { { "id", id }, { "progress", snapshot } });
                     });
-                var data = await Api.DispatchWithProgress(path, body, progress).ConfigureAwait(true);
+                // Directory resolution and settings reads run synchronously before the first await.
+                bool startupRead = requestRoute == "/api/bootstrap" || requestRoute == "/api/privacy/consent";
+                var data = startupRead
+                    ? await Task.Run(() => Api.DispatchWithProgress(path, body, progress))
+                    : await Api.DispatchWithProgress(path, body, progress).ConfigureAwait(true);
                 var reply = new Dictionary<string, object> { { "id", id }, { "data", data } };
                 if (loginNonce != null) reply["loginNonce"] = loginNonce;
-                if (Api.IsContentScanRequest(requestRoute) || requestRoute == "/api/multiplayer/landlord-audio")
+                if (requestRoute == "/api/bootstrap" || Api.IsContentScanRequest(requestRoute) || requestRoute == "/api/multiplayer/landlord-audio")
                 {
                     var serialized = await Task.Run(() => Json.Stringify(reply));
                     if (!IsDisposed && IsLauncherDocument(webView21.Source?.AbsoluteUri))

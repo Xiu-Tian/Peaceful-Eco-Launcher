@@ -15,6 +15,8 @@ namespace Pel
         private sealed partial class Peer
         {
             internal readonly Peer TableLink;
+            internal readonly bool EnvironmentLink;
+            private int FrameLimit => EnvironmentLink ? 768 * 1024 : 4096;
             private readonly byte[] tableKey;
 
             // Each short-lived connection carries one request and one response.
@@ -30,21 +32,21 @@ namespace Pel
             internal void SendTable(object value)
             {
                 byte[] data = Encoding.UTF8.GetBytes(Json.Stringify(value));
-                if (data.Length > 4096) throw new InvalidDataException();
-                var packet = new byte[2 + data.Length + 32];
-                packet[0] = (byte)data.Length;
-                packet[1] = (byte)(data.Length >> 8);
-                data.CopyTo(packet, 2);
-                TableTag(data).CopyTo(packet, 2 + data.Length);
+                if (data.Length > FrameLimit) throw new InvalidDataException();
+                int prefix = EnvironmentLink ? 4 : 2;
+                var packet = new byte[prefix + data.Length + 32];
+                Array.Copy(BitConverter.GetBytes(data.Length), packet, prefix);
+                data.CopyTo(packet, prefix);
+                TableTag(data).CopyTo(packet, prefix + data.Length);
                 stream.Write(packet, 0, packet.Length);
             }
 
             internal Dictionary<string, object> ReadTable()
             {
-                var header = new byte[2];
-                Read(header, 0, 2);
-                int size = header[0] + (header[1] << 8);
-                if (size < 2 || size > 4096) throw new InvalidDataException();
+                var header = new byte[4];
+                Read(header, 0, EnvironmentLink ? 4 : 2);
+                int size = BitConverter.ToInt32(header, 0);
+                if (size < 2 || size > FrameLimit) throw new InvalidDataException();
                 var data = new byte[size];
                 var tag = new byte[32];
                 Read(data, 0, size);
@@ -55,7 +57,7 @@ namespace Pel
                 if (diff != 0) throw new InvalidDataException();
                 try
                 {
-                    var json = new JavaScriptSerializer { MaxJsonLength = 4096, RecursionLimit = 6 };
+                    var json = new JavaScriptSerializer { MaxJsonLength = FrameLimit, RecursionLimit = 6 };
                     return Json.Obj(json.DeserializeObject(Encoding.UTF8.GetString(data))) ?? throw new InvalidDataException();
                 }
                 catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)

@@ -57,7 +57,7 @@ namespace Pel
         // 引导层把独立更新器作为 RT_RCDATA 10:204 内嵌在启动器 EXE 里。更新时解出到临时目录运行，
         // 这样被替换的进程和正在执行的程序是两个文件，不需要“把自己复制一份”。旧版本没有该资源，
         // 返回 null 时调用方回退到原来的自复制流程。
-        internal static string ExtractEmbeddedUpdater(string directory)
+        private static byte[] EmbeddedUpdaterBytes()
         {
             IntPtr module = GetModuleHandleW(null);
             IntPtr resource = FindResourceW(module, (IntPtr)204, (IntPtr)10);
@@ -69,8 +69,15 @@ namespace Pel
                 throw new InvalidOperationException("内嵌更新器资源损坏，已保留更新包，请重新下载。");
             var bytes = new byte[size];
             Marshal.Copy(pointer, bytes, 0, bytes.Length);
+            return bytes;
+        }
+
+        internal static string ExtractEmbeddedUpdater(string directory)
+        {
+            byte[] bytes = EmbeddedUpdaterBytes();
+            if (bytes == null) return null;
             string path = Path.Combine(directory, "PELUpdater.exe");
-            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 stream.Write(bytes, 0, bytes.Length);
             return path;
         }
@@ -175,6 +182,35 @@ namespace Pel
         {
             internal object[] Rows = new object[0];
             internal string Error;
+            internal bool Verified;
+        }
+
+        // Verify the original bytes before interpreting JSON. Only the fixed first
+        // field is removed. Never take a verification key from a remote response.
+        private static object VerifyManifest(byte[] bytes)
+        {
+            const int limit = 4 * 1024 * 1024;
+            if (bytes == null || bytes.Length > limit) throw new InvalidDataException("更新清单长度无效");
+            var utf8 = new UTF8Encoding(false, true);
+            string text = utf8.GetString(bytes);
+            var field = Regex.Match(text, "\\A\\{\\n  \"signature\": \"([A-Za-z0-9+/]{512})\",\\n");
+            if (!field.Success) throw new InvalidDataException("更新清单缺少有效的发布签名");
+            string body = "{\n" + text.Substring(field.Length);
+            using (var rsa = new RSACng())
+            {
+                rsa.ImportParameters(new RSAParameters {
+                    Modulus = Convert.FromBase64String(ReleaseTrust.Modulus), Exponent = new byte[] { 1, 0, 1 }
+                });
+                if (!rsa.VerifyData(utf8.GetBytes("PEL:update-manifest:v1\n" + body),
+                    Convert.FromBase64String(field.Groups[1].Value), HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
+                    throw new InvalidDataException("更新清单签名校验失败，已阻止更新");
+            }
+            var doc = Json.Obj(new JavaScriptSerializer { MaxJsonLength = limit }.DeserializeObject(body));
+            if (doc == null || doc.ContainsKey("signature") || Json.Long(Json.Pick(doc, "schemaVersion"), 0) != 1
+                || !(Json.Pick(doc, "releases") is object[] rows) || rows.Length != 1
+                || !(Json.Pick(rows[0], "draft") is bool draft) || draft)
+                throw new InvalidDataException("签名更新清单结构无效");
+            return doc;
         }
 
         private static async Task<Source> ReadSourceAsync(bool api)
@@ -187,18 +223,23 @@ namespace Pel
                     .Where(x => Json.Obj(x) != null && !Json.Bool(Json.Pick(Json.Obj(x), "draft"))
                         && ParseVersion(Json.Str(Json.Pick(Json.Obj(x), "tag_name"))) != null).ToArray();
                 if (rows.Length == 0) throw new InvalidDataException("没有可识别的公开版本");
-                return new Source { Rows = rows };
+                return new Source { Rows = rows, Verified = !api };
             }
             catch (Exception ex) { return new Source { Error = ex.Message }; }
         }
 
         private static object SelectUpdate(Source api, Source manifest)
         {
-            if (api.Error != null && manifest.Error != null)
-                throw new IOException("GitHub Releases：" + api.Error + "；更新清单：" + manifest.Error);
-            var releases = api.Rows.Concat(manifest.Rows);
+            if (!manifest.Verified || manifest.Error != null || manifest.Rows.Length != 1)
+                throw new InvalidDataException("未能验证更新清单，不能仅凭 GitHub 发布信息更新。" + manifest.Error);
+            var signedRow = manifest.Rows[0];
+            string signedTag = Json.Str(Json.Pick(signedRow, "tag_name"));
+            // Unsigned API rows may contradict the signed asset but never authorize a release.
+            var releases = manifest.Rows.Concat(api.Rows.Where(r => Json.Str(Json.Pick(r, "tag_name")) == signedTag));
             var current = ParseVersion(CurrentVersion());
             if (current == null) throw new InvalidDataException("无法识别当前版本");
+            var observed = new Dictionary<string, Release>(StringComparer.Ordinal);
+            var conflicts = new HashSet<string>(StringComparer.Ordinal);
             Release best = null;
             Release newerWithoutAsset = null;
             foreach (var raw in releases)
@@ -221,15 +262,20 @@ namespace Pel
                     newerWithoutAsset = missingAssetCandidate;
 
                 var assets = Json.Arr(Json.Pick(row, "assets"));
-                var asset = assets.Select(Json.Obj).FirstOrDefault(a => a != null
-                    && string.Equals(Json.Str(Json.Pick(a, "name")), AssetName, StringComparison.OrdinalIgnoreCase));
-                if (asset == null) continue;
+                var matches = assets.Select(Json.Obj).Where(a => a != null
+                    && string.Equals(Json.Str(Json.Pick(a, "name")), AssetName, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (matches.Length > 1) { conflicts.Add(tag); continue; }
+                if (matches.Length == 0) continue;
+                var asset = matches[0];
                 string digest = Json.Str(Json.Pick(asset, "digest"));
-                var match = Regex.Match(digest ?? "", @"^sha256:([0-9a-fA-F]{64})$");
+                var match = Regex.Match(digest ?? "", @"\Asha256:([0-9a-fA-F]{64})\z");
                 string url = Json.Str(Json.Pick(asset, "browser_download_url"));
-                Uri assetUri;
-                if (!Uri.TryCreate(url, UriKind.Absolute, out assetUri) || assetUri.Scheme != Uri.UriSchemeHttps
-                    || !string.Equals(assetUri.Host, "github.com", StringComparison.OrdinalIgnoreCase)) continue;
+                long size = Json.Long(Json.Pick(asset, "size"), 0);
+                if (!Regex.IsMatch(tag, @"\A[vV]?[0-9][0-9a-zA-Z.-]{0,127}\z")
+                    || url != "https://github.com/" + GitHubRepository + "/releases/download/" + tag + "/" + AssetName
+                    || Json.Str(Json.Pick(asset, "name")) != AssetName || !UpdateSizeAllowed(size)
+                    || (!string.IsNullOrEmpty(digest) && !match.Success))
+                { conflicts.Add(tag); continue; }
 
                 var candidate = new Release
                 {
@@ -238,13 +284,17 @@ namespace Pel
                     Notes = Json.Str(Json.Pick(row, "body"), ""),
                     Url = url,
                     Sha256 = match.Success ? match.Groups[1].Value.ToLowerInvariant() : "",
-                    Size = Json.Long(Json.Pick(asset, "size"), 0),
+                    Size = size,
                 };
-                int rank = best == null ? 1 : Compare(parsed, ParseVersion(best.Version));
-                if (rank > 0 || (rank == 0 && best.Url == candidate.Url &&
-                    string.IsNullOrEmpty(best.Sha256) && !string.IsNullOrEmpty(candidate.Sha256))) best = candidate;
+                if (observed.TryGetValue(tag, out var prior) &&
+                    (prior.Size != size || (prior.Sha256.Length != 0 && candidate.Sha256.Length != 0 && prior.Sha256 != candidate.Sha256)))
+                    conflicts.Add(tag);
+                if (prior == null || prior.Sha256.Length == 0) observed[tag] = candidate;
+                if (ReferenceEquals(raw, signedRow)) best = candidate;
             }
 
+            if (newerWithoutAsset != null && conflicts.Any(tag => Compare(ParseVersion(tag), ParseVersion(newerWithoutAsset.Version)) == 0))
+                throw new InvalidDataException("最新版本的更新地址、大小或 SHA-256 无效或冲突，已阻止安装。");
             lock (Gate)
             {
                 if (best != null && Compare(ParseVersion(newerWithoutAsset.Version), ParseVersion(best.Version)) > 0)
@@ -265,7 +315,7 @@ namespace Pel
                         : "GitHub 暂无新版，更新清单未能核实：" + manifest.Error;
                 }
                 else if (best == null) { state = "latest"; message = "当前已是最新版本"; }
-                else if (string.IsNullOrEmpty(best.Sha256)) { state = "unverified"; message = "找到新版本，但 GitHub Release 未提供可验证的 SHA-256，已阻止下载"; }
+                else if (string.IsNullOrEmpty(best.Sha256)) { state = "unverified"; message = "签名清单缺少可验证的 SHA-256，已阻止下载"; }
                 else { state = "available"; message = "发现新版本 " + best.Name; }
                 percent = 0;
             }
@@ -279,6 +329,7 @@ namespace Pel
             request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             request.Headers[HttpRequestHeader.CacheControl] = "no-cache";
             request.Method = "GET";
+            request.AllowAutoRedirect = false;
             request.Accept = githubApi ? "application/vnd.github+json" : "application/json";
             request.UserAgent = "PeacefulEcoLauncher/" + CurrentVersion();
             request.Timeout = 10000;
@@ -289,9 +340,23 @@ namespace Pel
                 using (var timeout = new CancellationTokenSource(12000))
                 using (timeout.Token.Register(request.Abort))
                 using (var response = (HttpWebResponse)await request.GetResponseAsync().ConfigureAwait(false))
-                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                    return new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 }
-                        .DeserializeObject(await reader.ReadToEndAsync().ConfigureAwait(false));
+                {
+                    const int limit = 4 * 1024 * 1024;
+                    if (response.StatusCode != HttpStatusCode.OK || response.ContentLength > limit)
+                        throw new InvalidDataException("更新元数据响应无效");
+                    using var stream = response.GetResponseStream();
+                    using var body = new MemoryStream();
+                    byte[] buffer = new byte[32768];
+                    int count;
+                    while ((count = await stream.ReadAsync(buffer, 0, buffer.Length, timeout.Token).ConfigureAwait(false)) > 0)
+                    {
+                        if (body.Length + count > limit) throw new InvalidDataException("更新元数据过大");
+                        body.Write(buffer, 0, count);
+                    }
+                    if (!githubApi) return VerifyManifest(body.ToArray());
+                    using var reader = new StreamReader(new MemoryStream(body.GetBuffer(), 0, (int)body.Length), new UTF8Encoding(false, true));
+                    return new JavaScriptSerializer { MaxJsonLength = limit }.DeserializeObject(reader.ReadToEnd());
+                }
             }
             catch (WebException ex)
             {
@@ -312,7 +377,10 @@ namespace Pel
             {
                 using (response)
                 using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-                    body = reader.ReadToEnd();
+                {
+                    var buffer = new char[4096];
+                    body = new string(buffer, 0, reader.Read(buffer, 0, buffer.Length));
+                }
             }
             catch { try { response.Close(); } catch { } }
 
@@ -367,7 +435,7 @@ namespace Pel
         private static void RequireMetadata()
         {
             var release = latest;
-            if (!Eligible(release)
+            if (!Eligible(release) || !UpdateSizeAllowed(release.Size)
                 || !Regex.IsMatch(release.Sha256 ?? "", @"^[0-9a-fA-F]{64}$"))
                 throw new InvalidOperationException("没有有效的更新版本和可信 SHA-256");
         }
@@ -456,6 +524,7 @@ namespace Pel
                     using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
                     {
                         CheckLength(input.Length);
+                        if (input.Length != release.Size) throw new InvalidDataException("更新包大小与发布清单不符，已阻止安装。");
                         using (var output = new FileStream(next, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                             input.CopyTo(output);
                     }
@@ -583,7 +652,7 @@ namespace Pel
                 // The embedded updater owns stale-backup cleanup, same-user elevation (UAC only when the
                 // move is denied) and the health window, so hand it the release contract explicitly.
                 // It rejects unknown switches, so only the flags it parses are allowed here.
-                if (embedded) arguments += " --wait-ms=30000 --health-ms=180000";
+                if (embedded) arguments += " --wait-ms=30000 --health-ms=180000 --size=" + release.Size;
                 var start = new ProcessStartInfo
                 {
                     FileName = helper,
@@ -592,8 +661,16 @@ namespace Pel
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 };
+                using (var helperLock = embedded ? File.OpenRead(helper) : null)
                 using (var hold = new FileStream(staged, FileMode.Open, FileAccess.Read, FileShare.Read))
                 {
+                    if (embedded)
+                    {
+                        var expected = EmbeddedUpdaterBytes();
+                        if (expected == null || helperLock.Length != expected.Length || !File.ReadAllBytes(helper).SequenceEqual(expected))
+                            throw new InvalidDataException("更新助手与内嵌资源不一致，已阻止启动");
+                    }
+                    if (hold.Length != release.Size) throw new InvalidDataException("暂存更新包大小已变化");
                     VerifyPackage(staged, release.Version, release.Sha256);
                     using (var process = Process.Start(start))
                         if (process == null) throw new InvalidOperationException("无法启动原生更新工具");

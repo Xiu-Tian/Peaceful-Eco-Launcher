@@ -884,7 +884,7 @@ namespace Geode.Core
                         try { File.Move(temp, publish); moved = true; }
                         catch (IOException ex) { if ((ex.HResult & 65535) != 17) throw; }
                     if (!moved) using (var input = File.OpenRead(temp))
-                    using (var output = new FileStream(publish, FileMode.Create, FileAccess.Write, FileShare.None))
+                    using (var output = new FileStream(publish, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     { await input.CopyToAsync(output, 65536, ct).ConfigureAwait(false); output.Flush(true); }
                     publishValidated = true;
                     ct.ThrowIfCancellationRequested();
@@ -1253,9 +1253,10 @@ namespace Geode.Core
             try
             {
                 string path = temp + ".layout";
-                if (File.Exists(path) && U.FileSize(path) <= 16384)
+                string content = DownloadResume.ReadSmall(path, 16384);
+                if (content != null)
                 {
-                    foreach (string line in File.ReadAllLines(path).Where(value => value.Length > 0))
+                    foreach (string line in content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
                     {
                         var fields = line.Split(',');
                         if (fields.Length != 3 || !long.TryParse(fields[0], out var start)
@@ -1288,13 +1289,8 @@ namespace Geode.Core
 
         private static void SaveElasticLayout(string temp, List<ElasticPiece> pieces)
         {
-            string path = temp + ".layout", staged = path + ".tmp";
-            try
-            {
-                File.WriteAllLines(staged, pieces.Select(p => p.Start + "," + p.RequestedEnd + "," + p.End));
-                if (File.Exists(path)) File.Replace(staged, path, null); else File.Move(staged, path);
-            }
-            finally { U.TryDelete(staged); }
+            DownloadResume.WriteCheckpoint(temp + ".layout",
+                string.Join(Environment.NewLine, pieces.Select(p => p.Start + "," + p.RequestedEnd + "," + p.End)));
         }
 
         private static async Task DownloadElasticArtifact(List<string> urls, string temp, string target, long size,
@@ -1684,7 +1680,7 @@ namespace Geode.Core
                         if (range && saved != null)
                         {
                             string validator = !string.IsNullOrEmpty(saved.ETag) ? saved.ETag : saved.Modified;
-                            if (!string.IsNullOrEmpty(validator)) request.Headers.TryAddWithoutValidation("If-Range", validator);
+                            if (!string.IsNullOrEmpty(validator)) request.Headers.IfRange = RangeConditionHeaderValue.Parse(validator);
                         }
                         DownloadPerformance.End("request.setup|" + ioGroup, setupStarted);
                         HttpResponseMessage response;
@@ -2223,12 +2219,16 @@ namespace Geode.Core
             }
         }
 
+        private static bool TrustedForgeFile(Uri uri) =>
+            uri != null && uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort
+            && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0
+            && (uri.Host == "mediafilez.forgecdn.net" || uri.Host == "edge.forgecdn.net" || uri.Host == "media.forgecdn.net")
+            && uri.AbsolutePath.StartsWith("/files/", StringComparison.Ordinal);
+
         private static IDictionary<string, string> RequestHeadersForUrl(string url, IDictionary<string, string> supplied)
         {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !TrustedForgeFile(uri)) return null;
             if (supplied != null) return supplied;
-            Uri uri;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps
-                || !uri.Host.EndsWith(".forgecdn.net", StringComparison.OrdinalIgnoreCase)) return null;
             string apiKey = Pel.ModpackImportService.ReadCurseForgeApiKeyForSearch();
             if (string.IsNullOrWhiteSpace(apiKey)) return null;
             return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { "x-api-key", apiKey } };
@@ -2264,10 +2264,27 @@ namespace Geode.Core
             catch { return ""; }
         }
 
+        // GitHub release links return short-lived HTTPS storage URLs. Keep all
+        // other pinned downloads redirect-free and never copy credentials.
+        private static bool JavaReleaseHop(Uri from, Uri to)
+        {
+            if (from == null || to == null || !from.IsAbsoluteUri || !to.IsAbsoluteUri
+                || from.Scheme != "https" || to.Scheme != "https" || !from.IsDefaultPort || !to.IsDefaultPort
+                || from.UserInfo.Length != 0 || to.UserInfo.Length != 0 || to.Fragment.Length != 0) return false;
+            if (from.Host == "api.adoptium.net" && from.AbsolutePath.StartsWith("/v3/binary/", StringComparison.Ordinal))
+                return to.Host == "github.com" && to.AbsolutePath.StartsWith("/adoptium/temurin", StringComparison.Ordinal);
+            return from.Host == "github.com"
+                && (from.AbsolutePath.StartsWith("/adoptium/temurin", StringComparison.Ordinal)
+                    || from.AbsolutePath.StartsWith("/dragonwell-project/dragonwell", StringComparison.Ordinal))
+                && from.AbsolutePath.Contains("/releases/download/")
+                && (to.Host == "release-assets.githubusercontent.com" || to.Host == "objects.githubusercontent.com");
+        }
+
         private static async Task<HttpResponseMessage> SendWithTrustedForgeRedirectsAsync(HttpRequestMessage original,
             bool useProxy, bool allowRedirect, IDictionary<string, string> headers, CancellationToken ct)
         {
-            if (!NeedsAuthenticatedClient(headers))
+            bool authenticated = NeedsAuthenticatedClient(headers);
+            if (!authenticated && allowRedirect)
                 return await Downloader.TransferClientFor(useProxy, allowRedirect)
                     .SendAsync(original, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
@@ -2286,8 +2303,7 @@ namespace Geode.Core
                 Uri next = location.IsAbsoluteUri ? location : new Uri(current.RequestUri, location);
                 // Follow only HTTPS redirects within CurseForge's own CDN, keeping the
                 // credential away from arbitrary package-provided redirect targets.
-                if (hop >= 4 || next.Scheme != Uri.UriSchemeHttps
-                    || !next.Host.EndsWith(".forgecdn.net", StringComparison.OrdinalIgnoreCase))
+                if (hop >= 4 || !(authenticated ? TrustedForgeFile(next) : JavaReleaseHop(current.RequestUri, next)))
                 {
                     if (!ReferenceEquals(current, original)) current.Dispose();
                     return response;
@@ -2295,7 +2311,10 @@ namespace Geode.Core
                 response.Dispose();
                 if (!ReferenceEquals(current, original)) current.Dispose();
                 current = new HttpRequestMessage(original.Method, next);
-                foreach (var header in original.Headers) current.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                foreach (var header in original.Headers)
+                    if (authenticated || header.Key == "Range" || header.Key == "If-Range"
+                        || header.Key == "User-Agent" || header.Key == "Accept-Encoding")
+                        current.Headers.TryAddWithoutValidation(header.Key, header.Value);
                 foreach (var property in original.Properties) current.Properties[property.Key] = property.Value;
             }
         }

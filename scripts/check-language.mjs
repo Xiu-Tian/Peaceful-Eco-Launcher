@@ -91,7 +91,7 @@ await withPickerFixture(html, async ({ evaluate, send }) => {
   await send('Emulation.setDeviceMetricsOverride', {width:1440, height:800, deviceScaleFactor:1, mobile:false});
   await waitFor('libSearch.placeholder === "Search versions or folders"');
   assert.equal(await evaluate('libSearch.placeholder'), 'Search versions or folders');
-  assert.equal(await evaluate('onlineInviteInput.placeholder'), 'Paste a PEL1. short code or MCET1. long code');
+  assert.equal(await evaluate('onlineInviteInput.placeholder'), 'Paste the host’s PEL1. short code');
   assert.equal(await evaluate('accountThirdProfile.ariaLabel'), 'Select Minecraft profile');
   // Embedded announcements can be replaced by the host after language selection.
   await evaluate(`launcherNotes.insertAdjacentHTML('beforeend', '<li id="sampleFix">Fix：</li><li id="sampleNote">优化了音乐播放的随机播放</li>')`);

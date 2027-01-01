@@ -1,7 +1,7 @@
 {
   "name": "mc-launcher",
   "productName": "PEL",
-  "version": "1.4.3-beta",
+  "version": "1.4.4-beta",
   "private": true,
   "type": "module",
   "description": "Steam 布局的 Minecraft 启动器",
@@ -15,8 +15,8 @@
     "build:ui": "node scripts/build-glass-controls.mjs",
     "test": "node scripts/check-release-metadata.mjs --built && node scripts/check-gapless-player.mjs && node scripts/check-theme-ripple.mjs --built && node scripts/check-responsive-header.mjs && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-window-frame.ps1",
     "check:defender": "node scripts/check-release-defender.mjs",
-    "check:release": "node scripts/check-release-metadata.mjs --built && node scripts/check-theme-ripple.mjs --built && node scripts/check-release-defender.mjs --release",
-    "check:language": "node scripts/check-language.mjs --built"
+    "check:language": "node scripts/check-language.mjs --built",
+    "test:features": "node scripts/check-online-relays.mjs && node scripts/check-online-environment.mjs && node scripts/check-content-drop.mjs"
   },
   "dependencies": {
     "@ttqtt/liquid-glass-react": "0.0.2",

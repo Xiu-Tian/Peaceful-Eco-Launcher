@@ -1,5 +1,5 @@
 /* Java 运行环境页 */
-.side-java-entry{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:1px solid #d7e8df;border-radius:13px;background:rgba(255,255,255,.62);color:#315344;text-align:left;cursor:pointer;font:inherit;transition:background .2s,border-color .2s,transform .2s}
+.side-java-entry{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:1px solid #d7e8df;border-radius:13px;background:rgba(255,255,255,.62);color:#315344;text-align:left;cursor:pointer;font:inherit;transition:background var(--motion-fast),border-color var(--motion-fast),transform var(--motion-fast)}
 .side-java-entry:hover{background:rgba(194,242,211,.55);border-color:#b6ddc5;}
 .side-java-entry.active{background:rgba(166,239,188,.28);border-color:#9ed3b2;box-shadow:inset 3px 0 #64bd8b}
 .side-java-glyph{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#d9f4ff,#83cce9);color:#1d6d8b;font-size:14px;font-weight:900;flex:none;box-shadow:0 4px 10px rgba(50,134,164,.14)}
@@ -120,7 +120,7 @@ html[data-theme="dark"] .java-hero {
   background:var(--java-control);
   border:1px solid var(--java-line);
   border-radius:var(--pel-ui-radius-control);
-  transition:background-color .15s,border-color .15s,color .15s;
+  transition:background-color var(--motion-fast),border-color var(--motion-fast),color var(--motion-fast);
 }
 #javaMajorChoices label:hover span { border-color:var(--control-on); }
 #javaMajorChoices input:checked + span {
@@ -147,7 +147,7 @@ html[data-theme="dark"] .java-hero {
   background:var(--java-control);
   color:var(--ink);
   font:400 var(--pel-body)/20px var(--pel-font);
-  transition:background-color .16s,border-color .16s;
+  transition:background-color var(--motion-fast),border-color var(--motion-fast);
 }
 .java-form .cs-trigger:is(:hover,:focus-visible):enabled,
 .java-form .cs.open .cs-trigger, .java-form input[type="text"]:focus { border-color:var(--control-on); }
@@ -244,10 +244,10 @@ html[data-theme="dark"] .cs-menu-java-download .cs-java-vendor-icon img { filter
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .java-scan-row {
-    transition:background-color 220ms ease-out,border-color 220ms ease-out;
+    transition:background-color var(--motion-fast) ease-out,border-color var(--motion-fast) ease-out;
   }
-  .java-scan-row:hover { transition-duration:150ms; }
-  .java-scan-logo { transition:transform 220ms cubic-bezier(.2,.8,.2,1); }
+  .java-scan-row:hover { transition-duration:var(--motion-fast); }
+  .java-scan-logo { transition:transform var(--motion-fast) cubic-bezier(.2,.8,.2,1); }
   .java-scan-row:hover .java-scan-logo { transform:translateY(-2px) scale(1.04); }
 }
 html[data-theme="dark"] .java-scan-logo { background:#e3efec; }

@@ -21,7 +21,7 @@ namespace Pel
         private const string ModuleVersion = MultiplayerModuleBuildInfo.moduleVersion;
         private const string ModuleCacheRevision = MultiplayerModuleBuildInfo.cacheRevision;
         private const string EasyTierVersion = MultiplayerModuleBuildInfo.easyTierVersion;
-        private const string DefaultRelay = "tcp://101.251.179.30:11010";
+        private const string DefaultRelay = "tcp://easytier.weiai.org.cn:11010";
         private static bool? powershellNoWindow;
         private static readonly SemaphoreSlim Operation = new SemaphoreSlim(1, 1);
         private static readonly object Lifecycle = new object();
@@ -136,6 +136,7 @@ namespace Pel
                 try { session = Json.Obj(Json.Parse(File.ReadAllText(file, Encoding.UTF8))); }
                 catch (Exception ex) { throw new IOException("联机会话记录无法读取：" + ex.Message, ex); }
                 var room = Json.Obj(Json.Pick(session, "room"));
+                if (room != null && room.ContainsKey("relay")) result["relay"] = room["relay"];
                 string role = Json.Str(Json.Pick(session, "role"));
                 if (role != "host" && role != "join") throw new IOException("联机会话记录无效：缺少房间角色");
                 int pid = IntValue(Json.Pick(session, "pid"));
@@ -154,7 +155,8 @@ namespace Pel
                 }
                 result["role"] = role; result["running"] = running; result["pid"] = pid;
                 result["sessionId"] = SessionId(session);
-                result["invite"] = Json.Str(Json.Pick(session, "invite"));
+                var invite = Json.Str(Json.Pick(session, "invite"), "");
+                result["invite"] = IsShortInvite(invite) ? invite : "";
                 result["minecraftPort"] = IntValue(Json.Pick(room, "port"));
                 result["serverAddress"] = "127.0.0.1:" + IntValue(Json.Pick(session, "localPort"));
                 if (running)
@@ -192,6 +194,18 @@ namespace Pel
                 bytes[3] >= 1 && bytes[3] <= 254 ? bytes[3] : 0;
         }
 
+        // EasyTier reports next_hop_lat in ms for the first link only. For a
+        // relayed guest use the whole path, never the ping to the public node.
+        private static int? MemberLatencyMs(Dictionary<string, object> route, string mode)
+        {
+            if (mode == "unknown") return null;
+            double ms = mode == "p2p" ? Json.Num(Json.Pick(route, "next_hop_lat")) : 0;
+            if (!(ms > 0)) ms = Json.Num(Json.Pick(route, "path_latency_lat_first"));
+            if (!(ms > 0)) ms = Json.Num(Json.Pick(route, "path_latency"));
+            if (!(ms > 0 && ms <= int.MaxValue)) return null;
+            return Math.Max(1, (int)Math.Round(ms, MidpointRounding.AwayFromZero));
+        }
+
         private static object[] ReadMembers(string json, string localIp, string localHostname, int hostPid)
         {
             var members = new List<object>(); var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -210,7 +224,7 @@ namespace Pel
             foreach (var raw in Json.Arr(Json.Parse(json)))
             {
                 var route = Json.Obj(raw);
-                string ip = Json.Str(Json.Pick(route, "ipv4")).Split('/')[0];
+                string ip = Json.Str(Json.Pick(route, "ipv4"), "").Split('/')[0];
                 System.Net.IPAddress address;
                 if (!System.Net.IPAddress.TryParse(ip, out address)) continue;
                 // Only remote nodes in this room's virtual subnet, including relayed routes.
@@ -225,6 +239,7 @@ namespace Pel
                     { "hostname", string.IsNullOrWhiteSpace(hostname) ? "未知主机" : hostname },
                     { "tableNumber", tableNumber },
                     { "connectionMode", mode }, { "isSelf", false }, { "isHost", ip == "10.144.144.1" },
+                    { "latencyMs", MemberLatencyMs(route, mode) },
                     { "transferId", TransferId(hostPid, ip) }
                 });
             }
@@ -235,7 +250,7 @@ namespace Pel
             bool direct = false, relay = false;
             foreach (var raw in Json.Arr(Json.Parse(json)))
             {
-                var route = Json.Obj(raw); string ip = Json.Str(Json.Pick(route, "ipv4")).Split('/')[0];
+                var route = Json.Obj(raw); string ip = Json.Str(Json.Pick(route, "ipv4"), "").Split('/')[0];
                 System.Net.IPAddress address;
                 if (!System.Net.IPAddress.TryParse(ip, out address)) continue;
                 var bytes = address.GetAddressBytes();
@@ -271,12 +286,34 @@ namespace Pel
             }
         }
 
+        private static List<string> RelayArguments(Dictionary<string, object> body)
+        {
+            var args = new List<string>();
+            string relay = body == null ? "" : Json.Str(Json.Pick(body, "relay"), "").Trim();
+            if (relay.Length == 0) return args; // Automatic mode keeps failover and deployment overrides.
+            Uri uri;
+            if (relay.Length > 265 || !Regex.IsMatch(relay, @"^tcp://[a-zA-Z0-9.-]+:[0-9]{1,5}$")
+                || !Uri.TryCreate(relay, UriKind.Absolute, out uri) || uri.Port < 1
+                || (uri.HostNameType != UriHostNameType.Dns && uri.HostNameType != UriHostNameType.IPv4))
+                throw new InvalidOperationException("中转地址无效，请填写域名或 IPv4 地址和端口。");
+            args.Add("-Relay");
+            args.Add(relay);
+            return args;
+        }
+
+        private static bool IsShortInvite(string code)
+        {
+            return Regex.IsMatch(code ?? "", @"\APEL1\.[A-Za-z0-9_-]{60,406}\z");
+        }
+
         internal static object Host(Dictionary<string, object> body)
         {
             int port = ReadPort(body, "minecraftPort", 25565);
-            var result = Run("host", new List<string> { "-MinecraftPort", port.ToString() }, 90000);
+            var args = RelayArguments(body);
+            args.AddRange(new[] { "-MinecraftPort", port.ToString() });
+            var result = Run("host", args, 90000);
             string invite = Json.Str(result.ContainsKey("invite") ? result["invite"] : null, "");
-            if (!invite.StartsWith("MCET1.", StringComparison.Ordinal))
+            if (!IsShortInvite(invite))
                 throw new InvalidOperationException("联机模块没有返回有效的邀请码，请查看 PEL\\multiplayer\\logs。");
             int actualPort = IntValue(result.ContainsKey("minecraftPort") ? result["minecraftPort"] : null);
             if (actualPort < 1 || actualPort > 65535)
@@ -299,7 +336,7 @@ namespace Pel
         {
             string invite = Json.Str(body != null && body.ContainsKey("invite") ? body["invite"] : null, "");
             invite = Regex.Replace(invite, @"\s+", "");
-            if (invite.Length > 8192 || !Regex.IsMatch(invite, @"^MCET1\.[A-Za-z0-9_-]+$"))
+            if (!IsShortInvite(invite))
                 throw new InvalidOperationException("邀请码有误。请粘贴房主发来的完整邀请码，不要填服务器地址。");
             int port = body == null || !body.ContainsKey("localPort")
                 ? FindFreeLocalPort() : ReadPort(body, "localPort", 25565);
@@ -372,15 +409,14 @@ namespace Pel
             finally { Operation.Release(); }
         }
 
-        internal static object Doctor()
+        internal static object Doctor(Dictionary<string, object> body)
         {
-            var result = Run("doctor", new List<string>(), 35000);
+            var result = Run("doctor", RelayArguments(body), 35000);
             bool connected = IsTrue(result.ContainsKey("tcpConnected") ? result["tcpConnected"] : null);
-            result["relay"] = DefaultRelay;
             result["relayReachable"] = connected;
             result["latencyMs"] = IntValue(result.ContainsKey("tcpLatencyMs") ? result["tcpLatencyMs"] : null);
             result["message"] = connected
-                ? "现在可以连接中转服务器。联机时，房主和好友都要保持在线。"
+                ? "中转 TCP 端口可达，建房时还会验证 EasyTier 握手。"
                 : "请检查网络，稍后再点“检测中转”。";
             return result;
         }
@@ -426,6 +462,7 @@ namespace Pel
             if (!Operation.Wait(0))
                 throw new InvalidOperationException("联机模块正在处理上一个操作，请稍候。");
 
+            string temporaryBridge = null;
             try
             {
                 if (shuttingDown) throw new OperationCanceledException("启动器正在退出，联机操作已取消");
@@ -445,7 +482,18 @@ namespace Pel
                 string tempDirectory = Path.Combine(dataDir, "powershell-temp");
                 Directory.CreateDirectory(tempDirectory);
 
-                bool noWindow = SelectPowerShellMode(powershell, module, tempDirectory, easyTierDir);
+                // Ship fixes with PEL, leaving installed modules and explicit test fixtures intact.
+                if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PEL_MULTIPLAYER_MODULE_DIR")))
+                {
+                    script = Path.Combine(tempDirectory, "mc-relay-" + Guid.NewGuid().ToString("N") + ".ps1");
+                    using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("mc-relay.ps1"))
+                    using (var file = new FileStream(script, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        temporaryBridge = script;
+                        source.CopyTo(file);
+                    }
+                }
+                bool noWindow = SelectPowerShellMode(powershell, module, tempDirectory, easyTierDir, script);
                 var args = new List<string>
                 {
                     "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
@@ -523,7 +571,7 @@ namespace Pel
                     var result = ParseKeyValues(outputText);
                     result["ok"] = true;
                     result["moduleVersion"] = ModuleVersion;
-                    result["relay"] = DefaultRelay;
+                    if (!result.ContainsKey("relay")) result["relay"] = DefaultRelay;
                     if (action == "status") NormalizeStatus(result);
                     if (action == "host" || action == "join")
                     {
@@ -540,10 +588,14 @@ namespace Pel
                 try { Geode.Core.Log.Warn("[multiplayer] " + action + " failed: " + ex.GetBaseException().Message); } catch { }
                 throw;
             }
-            finally { Operation.Release(); }
+            finally
+            {
+                Operation.Release();
+                if (temporaryBridge != null) try { File.Delete(temporaryBridge); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         }
 
-        private static bool SelectPowerShellMode(string executable, string workingDirectory, string temp, string easyTierDirectory)
+        private static bool SelectPowerShellMode(string executable, string workingDirectory, string temp, string easyTierDirectory, string script)
         {
             if (powershellNoWindow.HasValue) return powershellNoWindow.Value;
             string lastProbeError = "";
@@ -556,7 +608,7 @@ namespace Pel
                     {
                         process.StartInfo = new ProcessStartInfo(executable,
                             "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "
-                            + QuoteArgument(Path.Combine(workingDirectory, "mc-relay.ps1"))
+                            + QuoteArgument(script)
                             + " probe -EasyTierDirectory " + QuoteArgument(easyTierDirectory))
                         {
                             UseShellExecute = false, CreateNoWindow = noWindow, WindowStyle = ProcessWindowStyle.Hidden,
@@ -596,7 +648,7 @@ namespace Pel
             try
             {
                 // Do not record arguments/stdout: they can contain room secrets and invite codes.
-                error = Regex.Replace(DiagnosticLogs.Redact(error ?? ""), @"MCET1[.][A-Za-z0-9_-]+", "[邀请码已隐藏]");
+                error = DiagnosticLogs.Redact(error ?? "");
                 if (error.Length > 8000) error = error.Substring(0, 8000);
                 LogPaths.Append("联机", "action=" + action + " exit=" + code + " Windows=" + Environment.OSVersion
                     + " CLR=" + Environment.Version + " process64=" + Environment.Is64BitProcess

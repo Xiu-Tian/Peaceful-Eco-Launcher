@@ -112,6 +112,8 @@ namespace Pel
         internal static async Task<object> Resolve(object body)
         {
             string projectUrl = Json.Str(Json.Pick(body, "projectUrl"), "");
+            if (Regex.IsMatch(projectUrl, @"^https://(?:modrinth\.com/(?:modpack|resourcepack|shader|datapack)|www\.curseforge\.com/minecraft/(?:modpacks|texture-packs|shaders|data-packs))/[\w-]+/?$"))
+                return await ResolveResource(new Uri(projectUrl), Json.Str(Json.Pick(body, "title"), "")).ConfigureAwait(false);
             Uri projectUri;
             if (!Uri.TryCreate(projectUrl, UriKind.Absolute, out projectUri)
                 || projectUri.Scheme != "https" || projectUri.Host != "modrinth.com"
@@ -202,8 +204,53 @@ namespace Pel
             }
         }
 
+        // On-demand only. A similar name is not evidence of a matching project.
+        private static async Task<object> ResolveResource(Uri target, string title)
+        {
+            string path = target.AbsolutePath.TrimEnd('/');
+            string slug = path.Substring(path.LastIndexOf('/') + 1);
+            string section = path.StartsWith("/modpack/") || path.StartsWith("/minecraft/modpacks/") ? "modpack" : "class";
+            string cacheKey = "mcmod-resources/" + target.Host + path + ".json";
+            var cached = Cache.Read(cacheKey, 24 * 30);
+            string pattern = @"https://www\.mcmod\.cn/" + section + @"/[0-9]+\.html";
+            if (Regex.IsMatch(Json.Str(Json.Pick(cached, "url"), ""), "^" + pattern + "$")) return cached;
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 160) title = slug;
+            using (var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+            {
+                var visited = new HashSet<string>();
+                try
+                {
+                    foreach (string query in title == slug ? new[] { slug } : new[] { title, slug })
+                    {
+                        string results = await Read("https://search.mcmod.cn/s?key=" + Uri.EscapeDataString(query), cancel.Token).ConfigureAwait(false);
+                        int count = 0;
+                        foreach (Match match in Regex.Matches(results, pattern))
+                        {
+                            if (!visited.Add(match.Value)) continue;
+                            string page = await Read(match.Value, cancel.Token).ConfigureAwait(false);
+                            if (MatchesOfficialLink(page, target.Host, path, null))
+                            {
+                                var found = new { url = match.Value };
+                                Cache.Write(cacheKey, Json.Stringify(found));
+                                return found;
+                            }
+                            if (++count >= 3) break;
+                        }
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (HttpRequestException) { }
+            }
+            return new { url = "" };
+        }
+
         // Match only the entry's official project links, never mentions in its description.
         internal static bool MatchesProject(string html, string slug, string id)
+        {
+            return MatchesOfficialLink(html, "modrinth.com", "/mod/" + slug, "/mod/" + id);
+        }
+
+        private static bool MatchesOfficialLink(string html, string host, string expected, string alternate)
         {
             foreach (Match list in Regex.Matches(html, "<ul[^>]*class=\"[^\"]*common-link-icon-frame[^\"]*\"[^>]*>(.*?)</ul>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
             foreach (Match link in Regex.Matches(list.Groups[1].Value, "href=\"([^\"]+)\"", RegexOptions.IgnoreCase))
@@ -217,11 +264,11 @@ namespace Pel
                     catch (FormatException) { continue; }
                 }
                 Uri uri;
-                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Host != "modrinth.com"
+                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Host != host
                     || (uri.Scheme != "https" && uri.Scheme != "http")) continue;
                 string path = uri.AbsolutePath.TrimEnd('/');
-                if (string.Equals(path, "/mod/" + slug, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(path, "/mod/" + id, StringComparison.OrdinalIgnoreCase)) return true;
+                if (string.Equals(path, expected, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(path, alternate, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }

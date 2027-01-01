@@ -71,7 +71,7 @@ namespace Pel
                         string translated = originalQuery ? q : await Task.Run(() => ModNames.SearchEnglish(q, "map"), cts.Token).ConfigureAwait(false);
                         url += "&searchFilter=" + Uri.EscapeDataString(translated.Substring(0, Math.Min(100, translated.Length)));
                     }
-                    if (mc.Length > 0) url += "&gameVersion=" + Uri.EscapeDataString(mc);
+                    if (mc.Length > 0) url += "&" + CurseForgeSearch.SearchVersionParameter(mc);
                     if (long.TryParse(category, out long cat) && cat > 0) url += "&categoryId=" + cat;
                     var r = await Get(url, cts.Token).ConfigureAwait(false);
                     var rows = Json.Arr(Json.Pick(r, "data")).Where(p => Json.Long(Json.Pick(p, "classId"), 0) == 17).Select(ProjectRow).ToArray();

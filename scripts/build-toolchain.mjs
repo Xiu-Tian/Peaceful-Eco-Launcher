@@ -6,6 +6,13 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
   realpathSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
+const system32 = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+export const systemTools = Object.freeze({
+  tar: path.join(system32, 'tar.exe'),
+  curl: path.join(system32, 'curl.exe'),
+  powershell: path.join(system32, 'WindowsPowerShell/v1.0/powershell.exe'),
+});
+
 const vendor = path.resolve(import.meta.dirname, '../vendor');
 const tools = {
   webview2: {
@@ -83,11 +90,11 @@ export function installTool(name) {
   const options = { windowsHide: true, timeout: 310000 };
   try {
     console.log('下载并校验', name, version);
-    execFileSync('curl.exe', ['--disable', '--fail', '--location', '--silent', '--show-error',
+    execFileSync(systemTools.curl, ['--disable', '--fail', '--location', '--silent', '--show-error',
       '--proto', '=https', '--proto-redir', '=https', '--max-time', '300', url, '-o', archive], options);
     verifyArchive(name, readFileSync(archive));
     mkdirSync(unpacked);
-    execFileSync('tar.exe', ['-xf', archive, '-C', unpacked], options);
+    execFileSync(systemTools.tar, ['-xf', archive, '-C', unpacked], options);
     verifyTree(name, unpacked);
     if (realpathSync(unpacked) !== unpacked || path.dirname(destination) !== base || existsSync(destination))
       throw Error('安装目录已变化，停止安装');

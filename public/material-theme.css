@@ -122,7 +122,7 @@ html[data-theme-style="liquid"] body .wallpaper {
 
 /* Paint through the translucent rim once; tiling from the padding box wraps
    the opposite edge of a gradient into the 1px border. */
-html[data-theme-style="liquid"] :is(.theme-preview,.mem-slider-row input[type="range"]) {
+html[data-theme-style="liquid"] :is(.theme-preview,.mem-slider-row input[type="range"],.online-env.glass) {
   background-origin:border-box!important;
   background-repeat:no-repeat!important;
 }
@@ -136,7 +136,7 @@ html[data-theme-style="liquid"] #appRoot .glass {
 }
 html[data-theme-style="liquid"] #appRoot :is(
   .panel.glass,.launch-strip,.account-login-card,.account-list-panel,.resource-toolbar,
-  .resource-sidebar,.mod-cart-entry,.online-offline-note,.online-status,.online-players,.online-guide,
+  .resource-sidebar,.mod-cart-entry,.online-offline-note,.online-status,.online-relays,.online-players,.online-guide,
   .resource-card,.store-card
 ),
 html[data-theme-style="liquid"] #appRoot #homeOverview .panel.glass,
@@ -226,11 +226,11 @@ html[data-theme-style="liquid"] #appRoot :is(#detailTabs,.steam-topnav)[data-len
 html[data-theme-style="liquid"] :is(#detailTabs,.steam-topnav)[data-lens-drag] :is(.instance-tab,.steam-tab).active::before { opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
   html[data-theme-style="liquid"]:not(.reduce-motion) .steam-topnav:not([data-lens-drag]) .steam-tab:not(.active) {
-    transition:background-color 360ms ease-in-out,scale var(--press-out);
+    transition:background-color var(--motion-fast) var(--motion-ease),scale var(--press-out);
   }
   /* Fade the resting fill on lift, but leave no ghost once the lens moves away. */
   html[data-theme-style="liquid"]:not(.reduce-motion) :is(#detailTabs,.steam-topnav)[data-lens-drag] .active[data-lens-target]::before {
-    transition:opacity 360ms ease-in-out;
+    transition:opacity var(--motion-fast) var(--motion-ease);
   }
 }
 html[data-theme-style="liquid"] #appRoot :is(#detailTabs,.steam-topnav)[data-lens-drag] :is(.instance-tab,.steam-tab)[data-lens-target] {
@@ -284,7 +284,7 @@ html[data-theme="dark"] .tab-drag-lens::after {
 html[data-theme-style="liquid"] .tab-drag-lens.settling {
   opacity:0;
   transition:translate var(--press-out),scale var(--press-out),opacity ease-in-out;
-  transition-duration:480ms;
+  transition-duration:var(--motion-mid);
 }
 @media (prefers-reduced-motion:reduce) {
   html[data-theme-style="liquid"] .tab-drag-lens { transition:none; }
@@ -715,7 +715,7 @@ html[data-theme-style="liquid"] #paneExport :is(.export-child,.export-child-list
 }
 @media (prefers-reduced-motion:no-preference) {
   html[data-theme-style="liquid"]:not(.reduce-motion) input[type="checkbox"]:not(.settings-toggle-control,[role="switch"])::before {
-    transition:opacity 140ms ease,transform 200ms var(--motion-ease);
+    transition:opacity var(--motion-fast) ease,transform var(--motion-fast) var(--motion-ease);
   }
 }
 
@@ -1201,4 +1201,80 @@ html:root[data-theme-style="liquid"]:is([data-pel-window-resizing="true"]:not([d
     outline:2px solid Highlight!important;
     outline-offset:-3px!important;
   }
+}
+
+/* Segmented controls share the navigation lens, never a second button surface.
+   Layered overrides beat the primary/secondary action skins in both glass themes. */
+@layer segment-lens {
+  html[data-theme-style="liquid"] [data-segment-lens] {
+    position:relative;
+    isolation:isolate;
+    border-radius:999px!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > :is(button,label) {
+    position:relative!important;
+    isolation:isolate;
+    touch-action:pan-y pinch-zoom;
+    user-select:none;
+    border-radius:999px!important;
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    filter:none!important;
+    overflow:visible!important;
+    scale:none!important;
+    transform:none!important;
+    color:var(--muted)!important;
+    transition:none!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > label > span {
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    color:inherit!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > button:focus-visible {
+    outline:2px solid var(--mat-focus,var(--accent))!important;
+    outline-offset:2px;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > button:disabled {
+    opacity:.55;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > :is(button,label)::before {
+    content:none!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens]:not([data-lens-drag]) > :where(button:enabled,label:has(> input:enabled)):hover {
+    background:var(--mat-hover)!important;
+    color:var(--ink)!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens][data-lens-drag] > :is(button,label) {
+    cursor:grabbing;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens] > [data-lens-target],
+  html[data-theme-style="liquid"] [data-segment-lens]:not([data-lens-drag]) > :is(.active,[aria-selected="true"],[aria-pressed="true"],label:has(> input:checked)) {
+    color:var(--crystal-ink,var(--mat-nav-ink))!important;
+    background:transparent!important;
+  }
+  html[data-theme-style="liquid"] [data-segment-lens]:not([data-lens-drag]) > :is(.active,[aria-selected="true"],[aria-pressed="true"],label:has(> input:checked))::before {
+    content:""!important;
+    display:block!important;
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    border:1px solid var(--tile-edge,var(--mat-edge));
+    border-radius:inherit;
+    background:var(--segment-fill,var(--mat-lens)) border-box no-repeat!important;
+    box-shadow:var(--mat-polish),0 1px 4px #0e41511c!important;
+    transform:none;
+    transition:none!important;
+  }
+  @media (forced-colors:active) {
+    html[data-theme-style="liquid"] [data-segment-lens] > :is(button,label)::before { outline:2px solid Highlight; }
+  }
+}
+/* Cancel the legacy button sheen without overriding the WAAPI transform. */
+html[data-theme-style="liquid"] .resource-views[data-segment-lens] > .btn::before {
+  transform:none;
 }

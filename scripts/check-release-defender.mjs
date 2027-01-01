@@ -1,7 +1,7 @@
 // Standalone release test: needs Windows + Node but not the repository or npm packages.
 // Never execute the candidate, change Defender preferences, or persist paths from the event log.
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify, constants } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +11,28 @@ const script = fileURLToPath(import.meta.url);
 const root = path.resolve(path.dirname(script), '..');
 const assetName = 'PeacefulEcoLauncher.exe';
 const run = promisify(execFile);
+export const signingModulus = 'tbcqT27J5ihOYOqD4bbq120QBM6zKhGngkF3XTWJ5QCJzamwzgNGmve8yNMLPifhv9qCfUh869yfdWMguwESCocWlkstYAcN/E5Xa5K0n0tHXRTZBwq/sp7CyGoKNd4ecnz4qLw/k2m1ZzrcCc4m9B0UwBLLNevz0UPKkByk33/2wuKr94F5JipszJ56RHU4emoOYJ7atYyTfjFr00MzpTDXyFnCdMNnAn++AgDp3Ew2LR5Ej7QO9LgaB1tiX99pyxa5LD30pXn2gbXC4l2CQ7N370PI3WbYqdS1kodvwE110e2coLeYZzfuP2bx/4jswzuCm7mMgKca09z58fN9g1wmfURgvtYmMZ29EJHmofRWgg56GodmiSbPi9TPjsOeLQ/HlQFx7YgjHDdqu+Lwk2Q9sP1rv9kDhriRv93VpkHIQRkLxvkgZ37BkFk1Z1yHY5lx+uZDHFmemexkW8a304Qz2yAxZqO1OyAeB3SuQMcuuPxRzVIy8K0GLavuAUMR';
+
+export const manifestKey = createPublicKey({ format: 'jwk', key: {
+  kty: 'RSA', n: Buffer.from(signingModulus, 'base64').toString('base64url'), e: 'AQAB'
+} });
+
+// Signature is the first field; remove only that field, never reserialize untrusted JSON.
+export function verifyManifest(bytes, key = manifestKey) {
+  if (bytes.length > 4 * 1024 * 1024) throw Error('更新清单过大。');
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  const match = /^\{\n  "signature": "([A-Za-z0-9+/]{512})",\n/.exec(text);
+  if (!match) throw Error('缺少有效的更新清单签名。');
+  const body = '{\n' + text.slice(match[0].length);
+  if (!verify('sha256', Buffer.from('PEL:update-manifest:v1\n' + body), {
+    key, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32
+  }, Buffer.from(match[1], 'base64'))) throw Error('更新清单签名不匹配。');
+  const doc = JSON.parse(body);
+  if (Object.hasOwn(doc, 'signature') || !Array.isArray(doc.releases) || doc.releases.length !== 1)
+    throw Error('更新清单结构无效。');
+  releaseIdentity(doc);
+  return doc;
+}
 
 export function releaseIdentity(manifest) {
   const release = manifest?.releases?.[0];
@@ -113,9 +135,9 @@ const internetMark = `
   ConvertTo-Json -InputObject ([bool]($zone -match '^ZoneId=[34]$'))
 `;
 
-export async function inspectCandidate({ file, manifest, requireDownload, localBuild }, invoke = powershell) {
-  const identity = () => releaseIdentity(JSON.parse(readFileSync(manifest, 'utf8')));
-  const expected = identity();
+export async function inspectCandidate({ file, manifest, requireDownload, localBuild }, invoke = powershell, key = manifestKey) {
+  const initial = readFileSync(manifest);
+  const expected = releaseIdentity(verifyManifest(initial, key));
   verifyCandidate(file, expected);
   if (localBuild) verifyCandidate(localBuild, expected);
   const target = realpathSync(file);
@@ -130,7 +152,7 @@ export async function inspectCandidate({ file, manifest, requireDownload, localB
   if (before.signature !== after.signature || before.engine !== after.engine)
     throw Error('检测期间引擎或安全智能发生变化，请重新验收。');
   verifyCandidate(file, expected);
-  if (JSON.stringify(identity()) !== JSON.stringify(expected) || realpathSync(file) !== target)
+  if (!initial.equals(readFileSync(manifest)) || realpathSync(file) !== target)
     throw Error('扫描期间发布清单或文件路径发生变化，请重新验收。');
   if (requireDownload && await invoke(internetMark, target) !== true)
     throw Error('扫描期间丢失下载来源标记，请重新验收。');

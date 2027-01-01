@@ -334,7 +334,7 @@ button > svg.pel-close-icon {
 .steam-layout .resource-card {
   border-radius: var(--pel-ui-radius-card);
   box-shadow: 0 5px 16px rgba(39, 71, 54, .045);
-  transition: transform 180ms var(--motion-ease), box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
+  transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) ease, border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:not(.reduce-motion) .steam-layout :is(.store-card,.resource-card):hover {
@@ -345,7 +345,7 @@ button > svg.pel-close-icon {
 @media (prefers-reduced-motion: no-preference) {
   /* An action inside a card already has its own press feedback. */
   html:not(.reduce-motion) .home-game-card {
-    transition: transform var(--motion-fast) var(--motion-ease), border-color .15s ease, background-color .15s ease;
+    transition: transform var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
   }
   html:not(.reduce-motion) .steam-layout :is(.store-card:enabled,.home-game-card:enabled,
       button.resource-card:enabled,.resource-card[data-resource-id]):active:not(:has(button:active,a:active,input:active)) {

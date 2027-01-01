@@ -15,7 +15,7 @@ const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')
   .replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/i, '')
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace('<head>', '<head><base href="' + pathToFileURL(publicDir + path.sep).href + '">')
-  .replace('</body>', `<script type="module">
+  .replace('</body>', () => `<script type="module">
 const $ = selector => document.querySelector(selector);
 const state = {};
 const calls = [];
@@ -25,6 +25,9 @@ const shouldShowFirstRun = () => true;
 document.documentElement.classList.remove('pre-boot');
 $('#appRoot').inert = false;
 document.getElementById('viewSettings').hidden = false;
+const $$ = selector => [...document.querySelectorAll(selector)];
+${source.slice(source.indexOf('const contentReveals ='), source.indexOf('/* ============ 与 C#'))}
+${source.slice(source.indexOf('function bindResourceViews('), source.indexOf('function bindResourceUi('))}
 ${source.slice(themeStart, themeEnd)}
 const errors = [];
 const check = (ok, label) => { if (!ok) errors.push(label); };
@@ -51,10 +54,10 @@ function checkToolbar(choice) {
     && Math.abs(icon.top + icon.bottom - box.top - box.bottom) < 1, choice + ': centered icon');
   check(btn.getAttribute('aria-label')?.includes(dark ? '白天' : '黑夜'), choice + ': accessible target');
 }
-function click(button) {
+function click(button, detail = 0) {
   // The right edge makes an uncontained ripple especially visible.
   const r = button.getBoundingClientRect();
-  button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.right - 4, clientY: r.top + 14 }));
+  button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail, cancelable: true, clientX: r.right - 4, clientY: r.top + 14 }));
 }
 function pick(choice) {
   const button = document.querySelector('[data-theme-option="' + choice + '"]');
@@ -142,9 +145,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const before = slider.getBoundingClientRect();
         pick(choice);
         const out = row.getAnimations()[0];
-        check(row.inert && out?.effect.getTiming().duration === 180, choice + ': 180ms exit');
+        check(row.inert && out?.effect.getTiming().duration === 140, choice + ': 140ms exit');
         if (out) {
-          out.currentTime = 90;
+          out.currentTime = 50;
           const rect = slider.getBoundingClientRect(), alpha = Number(getComputedStyle(row).opacity);
           check(alpha > 0 && alpha < 1 && rect.x === before.x && rect.y === before.y && rect.width === before.width,
             choice + ': slider fades out in place');
@@ -171,15 +174,42 @@ if (nativeTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     check(!preferenceFade && !root.hasAttribute('data-preference-fade'), kind + ' cleanup');
   }
   click($('[data-theme-option="liquid-dark"]'));
-  await verifyFade('theme',240);
+  await verifyFade('theme',196);
   check(currentThemeChoice()==='liquid-dark', 'animated theme applied');
   dissolvePreference('language','en',()=>{root.lang='en'; $('#launcherLanguages').textContent='Language';});
-  await verifyFade('language',160);
+  await verifyFade('language',140);
   click($('[data-theme-option="classic-light"]'));
   click($('[data-theme-option="crystal"]'));
   await preferenceFade.transition.finished;
   check(currentThemeChoice()==='crystal' && !preferenceFade, 'latest choice wins');
+  const grid = $('#resourceGrid');
+  grid.append(document.createElement('article'));
+  const cards = $('[data-resource-view="grid"]'), list = $('[data-resource-view="list"]');
+  bindResourceViews(grid);
+  for (const button of [list, cards, list, cards]) {
+    click(button, 1);
+    const layout = grid.getAnimations().filter(a => a.id === 'pel-content');
+    check(layout.length === 1 && layout[0].effect.getTiming().duration === 105, 'one 105ms layout reveal');
+    check(!preferenceFade && grid.classList.contains('resource-list') === (button === list)
+      && button.getAttribute('aria-pressed') === 'true', 'pointer layout change commits synchronously');
+    const durations = getComputedStyle(button).transitionDuration.split(',').map(parseFloat);
+    check(Math.max(...durations) <= .07, 'layout control exceeds 70ms: ' + durations);
+  }
+  click(list);
+  check(!preferenceFade && !root.hasAttribute('data-preference-fade'), 'list commits without a window snapshot');
+  check(grid.classList.contains('resource-list') && list.getAttribute('aria-pressed') === 'true', 'list applied');
+  click(list);
+  check(!preferenceFade, 'same layout does not animate');
+  click(cards);
+  check(!preferenceFade && !grid.classList.contains('resource-list') && cards.getAttribute('aria-pressed')==='true', 'grid commits in the click handler');
+  click(list);
+  click(cards);
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  check(!grid.classList.contains('resource-list') && localStorage.getItem('pel.resource.view.v1') === 'grid', 'rapid layout reversal');
   root.classList.add('reduce-motion');
+  click(list);
+  check(!preferenceFade && grid.classList.contains('resource-list'), 'instant list with reduced motion');
+  check(!grid.getAnimations().some(a => a.id === 'pel-content'), 'no layout reveal with reduced motion');
   pick('classic-light');
   check(!preferenceFade,'reduced motion switches immediately');
 }

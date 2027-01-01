@@ -152,7 +152,7 @@ function close() {
     dialog.inert = false;
   };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion')) finish();
-  else closeTimer = setTimeout(finish, 160);
+  else closeTimer = setTimeout(finish, 140);
   if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
   returnFocus = null;
 }
@@ -205,7 +205,11 @@ function refreshNames() {
   const seq = sequence;
   void window.translateSkinNames(labels.map(label => label.dataset.originalName)).then(names => {
     if (seq !== sequence || document.documentElement.lang === 'en-US') return;
-    for (const [original, translated] of Object.entries(names)) translatedNames.set(original, translated);
+    for (const [original, translated] of Object.entries(names)) {
+      translatedNames.delete(original);
+      translatedNames.set(original, translated);
+      if (translatedNames.size > 384) translatedNames.delete(translatedNames.keys().next().value);
+    }
     paint();
   }).catch(() => {});
 }

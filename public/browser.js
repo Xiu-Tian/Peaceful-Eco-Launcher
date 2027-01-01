@@ -23,18 +23,15 @@ export function initializeBrowser({ native, state }) {
     const width = Math.round(Math.min(380, rect.width, window.innerWidth - 16));
     const desired = Math.min(320, 12 + logTargets.length * 50);
     const below = Math.max(0, window.innerHeight - rect.bottom - 14);
-    const above = Math.max(0, rect.top - 14);
-    const down = below >= desired || below >= above;
-    const height = Math.floor(Math.min(desired, down ? below : above));
+    const height = Math.floor(Math.min(desired, below));
     if (width <= 0 || height <= 0) return setLogVersionPickerOpen(false);
     const x = Math.round(Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)));
-    const y = Math.round(down ? rect.bottom + 6 : rect.top - height - 6);
+    const y = Math.round(rect.bottom + 6);
     if (!native) {
-      const signature = [x, y, width, height, down].join(',');
+      const signature = [x, y, width, height].join(',');
       if (signature === lastPickerLayout) return;
       lastPickerLayout = signature;
       Object.assign(logVersionPanel.style, { left:`${x}px`, top:`${y}px`, width:`${width}px`, height:`${height}px` });
-      logVersionPanel.classList.toggle('opens-up', !down);
       return;
     }
     const body = {
@@ -67,6 +64,8 @@ export function initializeBrowser({ native, state }) {
       if (native) void native('/sys/browser', { action:'log-picker', open:false }).catch(() => {});
       return;
     }
+    if (window.innerHeight - logVersionTrigger.getBoundingClientRect().bottom < 120)
+      logVersionTrigger.scrollIntoView({ block:'nearest', inline:'nearest', behavior:'instant' });
     placeLogVersionPicker();
     if (!native && focusSelected && pickerOpen()) {
       const selected = logVersionOptions.querySelector('[aria-selected="true"]')
@@ -123,13 +122,19 @@ export function initializeBrowser({ native, state }) {
     }
   }
   function refreshLogVersions() {
+    // A boot snapshot can arrive many times before the browser is ever opened.
+    if (page.hidden) return;
     const installed = state.boot?.installed;
     const ready = Array.isArray(installed);
     const instances = Array.isArray(state.boot?.instances) ? state.boot.instances : [];
-    logTargets = (ready ? installed : []).filter(version => version?.id).map(version => {
+    const byVersion = new Map();
+    for (const instance of instances) {
+      const key = logTargetKey(instance.id, normalizePath(instance.gameDir));
+      if (!byVersion.has(key)) byVersion.set(key, instance);
+    }
+    const next = (ready ? installed : []).filter(version => version?.id).map(version => {
       const gameDir = version.gameDir || state.selectedGameDir || state.browserGameDir || '';
-      const saved = instances.find(instance => instance.id === version.id
-        && normalizePath(instance.gameDir) === normalizePath(gameDir));
+      const saved = byVersion.get(logTargetKey(version.id, normalizePath(gameDir)));
       const name = saved?.name || version.name || version.id;
       const loader = saved?.loader || version.loader || '';
       const mc = saved?.mc || version.mc || '';
@@ -137,6 +142,9 @@ export function initializeBrowser({ native, state }) {
       return { id: version.id, gameDir, name, key: logTargetKey(version.id, gameDir),
         loader, mc, detail, label: detail ? `${name} · ${detail}` : name };
     });
+    const unchanged = next.length && next.length === logTargets.length &&
+      next.every((item, i) => item.key === logTargets[i].key && item.label === logTargets[i].label);
+    logTargets = next;
     const emptyLabel = ready ? '没有可选版本' : '正在读取版本…';
     // A fallback populated during bootstrap isn't an explicit picker choice.
     const currentId = state.selected || state.browserInstance;
@@ -146,23 +154,25 @@ export function initializeBrowser({ native, state }) {
     if (manualLogKey && !available(manualLogKey)) manualLogKey = '';
     const selectedKey = manualLogKey || current?.key
       || (available(logVersionSelect.value) ? logVersionSelect.value : logTargets[0]?.key || '');
-    logVersionSelect.replaceChildren();
-    if (!logTargets.length) {
-      const option = document.createElement('option');
-      option.value = '';
-      option.textContent = emptyLabel;
-      logVersionSelect.append(option);
-    } else {
-      const duplicateLabels = new Map();
-      for (const target of logTargets) duplicateLabels.set(target.label, (duplicateLabels.get(target.label) || 0) + 1);
-      for (const target of logTargets) {
+    if (!unchanged) {
+      logVersionSelect.replaceChildren();
+      if (!logTargets.length) {
         const option = document.createElement('option');
-        option.value = target.key;
-        const directoryName = target.gameDir.split(/[\\/]/).filter(Boolean).pop() || target.gameDir;
-        option.textContent = duplicateLabels.get(target.label) > 1
-          ? `${target.label} · ${directoryName}` : target.label;
-        option.title = target.gameDir || target.id;
+        option.value = '';
+        option.textContent = emptyLabel;
         logVersionSelect.append(option);
+      } else {
+        const duplicateLabels = new Map();
+        for (const target of logTargets) duplicateLabels.set(target.label, (duplicateLabels.get(target.label) || 0) + 1);
+        for (const target of logTargets) {
+          const option = document.createElement('option');
+          option.value = target.key;
+          const directoryName = target.gameDir.split(/[\\/]/).filter(Boolean).pop() || target.gameDir;
+          option.textContent = duplicateLabels.get(target.label) > 1
+            ? `${target.label} · ${directoryName}` : target.label;
+          option.title = target.gameDir || target.id;
+          logVersionSelect.append(option);
+        }
       }
     }
     logVersionSelect.value = selectedKey;
@@ -387,17 +397,37 @@ export function initializeBrowser({ native, state }) {
       : '独立网页 · 登录状态保存在本机 · 日志仅手动复制'));
   });
   new ResizeObserver(schedule).observe(viewport);
-  new MutationObserver(() => { if (!page.hidden) refreshLogVersions(); }).observe(page, { attributes:true, attributeFilter:['hidden'] });
-  new MutationObserver(schedule).observe(document.body, { subtree:true, attributes:true, attributeFilter:['hidden','class','style','inert','open'] });
-  new MutationObserver(schedule).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  const geometry = new MutationObserver(schedule);
+  let wasHidden;
+  function syncPageVisibility() {
+    // A trigger can refresh synchronously between two visibility changes.
+    if (wasHidden === page.hidden && !(page.hidden && logVersionSelect.length)) return;
+    wasHidden = page.hidden;
+    geometry.disconnect();
+    if (page.hidden) {
+      setLogVersionPickerOpen(false);
+      logTargets = [];
+      logVersionSelect.replaceChildren();
+      logVersionSelect.disabled = logVersionTrigger.disabled = true;
+      if (!native) {
+        renderedLogOptions = '';
+        logVersionOptions.replaceChildren();
+      }
+    } else {
+      refreshLogVersions();
+      // Overlays can hide the native child. Watch them only while it is in use.
+      geometry.observe(document.body, { subtree:true, attributes:true, attributeFilter:['hidden','class','style','inert','open'] });
+      geometry.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+    }
+    schedule(); // Also send initial hidden and the final hide to the native HWND.
+  }
+  new MutationObserver(syncPageVisibility).observe(page, { attributes:true, attributeFilter:['hidden'] });
   window.addEventListener('resize', schedule);
   window.addEventListener('scroll', schedule, true);
-  // Wait for short page-entry transitions before settling native HWND geometry.
   document.addEventListener('animationend', schedule);
   document.addEventListener('transitionend', schedule);
   // Use the same body-level stacking context as the Settings dropdowns.
   if (!native) document.body.append(logVersionPanel);
-  refreshLogVersions();
-  schedule();
+  syncPageVisibility();
   return { refreshLogVersions };
 }

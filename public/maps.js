@@ -47,7 +47,7 @@ async function load(page, state) {
   try {
     const q = $('resourceSearch').value.trim();
     const data = favoriteOnly ? {items:favorites().filter(x => !q || x.name.toLowerCase().includes(q.toLowerCase())), total:favorites().length, next:false}
-      : await api('/api/maps/search', {request, page:String(page), q, mc:$('resourceVersion').value,
+      : await api('/api/maps/search', {request, page:String(page), q, mc:Array.from($('resourceVersion').selectedOptions, option => option.value).join(','),
           originalQuery:document.documentElement.lang === 'en-US' ? '1' : '0',
           category:$('mapCategory').value, sort:$('mapSort').value}, 45000);
     if (generation !== seq) return;
@@ -84,9 +84,9 @@ function gallery(direction = 0) {
     if (url && direction && !document.documentElement.classList.contains('reduce-motion') &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       galleryAnimation = image.animate([
-        { opacity: .35, transform: `translateX(${direction * 10}px) scale(.99)` },
+        { opacity: .35, transform: `translateX(${direction * 6}px) scale(.99)` },
         { opacity: 1, transform: 'translateX(0) scale(1)' }
-      ], { duration: 190, easing: 'cubic-bezier(.2,.7,.25,1)' });
+      ], { duration: 196, easing: 'cubic-bezier(.25,.46,.45,1)' });
     }
   };
   if (url && direction) {

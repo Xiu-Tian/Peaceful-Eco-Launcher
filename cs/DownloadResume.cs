@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Globalization;
+using System.Net.Http.Headers;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -49,6 +51,50 @@ namespace Geode.Core
             string identity = packArtifact ? "pack-content" : full.ToUpperInvariant();
             return Path.Combine(dir, Token(identity + "|" + hash + "|" + size) + ".part");
         }
+        // Upper bounds apply to the bytes read, not an earlier pathname lookup.
+        internal static string ReadSmall(string path, int limit)
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0) return null;
+            using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (input.Length == 0 || input.Length > limit) return null;
+            using var reader = new StreamReader(input, Encoding.UTF8, true);
+            return reader.ReadToEnd();
+        }
+
+        internal static void WriteCheckpoint(string path, string text)
+        {
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            bool owned = false;
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    owned = true;
+                    using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+                    writer.Write(text);
+                }
+                if (File.Exists(path))
+                {
+                    if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("续传记录不能指向链接");
+                    File.Replace(temp, path, null);
+                }
+                else File.Move(temp, path);
+                owned = false;
+            }
+            finally { if (owned) U.TryDelete(temp); }
+        }
+
+        private bool ValidMetadata()
+        {
+            if (Source == null || Source.Length != 64 || !Source.All(Uri.IsHexDigit)) return false;
+            if (!string.IsNullOrEmpty(ETag) && (ETag.Length > 1024 || ETag.Any(char.IsControl)
+                || !EntityTagHeaderValue.TryParse(ETag, out var parsed) || parsed.IsWeak || parsed.Tag == "*")) return false;
+            return string.IsNullOrEmpty(Modified) || (Modified.Length == 29 && !Modified.Any(char.IsControl)
+                && DateTimeOffset.TryParseExact(Modified, "R", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
+        }
+
         internal static DownloadResume Load(string path, long start, long end)
         {
             using var performance = DownloadPerformance.Measure("checkpoint.read");
@@ -56,17 +102,17 @@ namespace Geode.Core
             {
                 var info = new FileInfo(path + ".json");
                 if (!info.Exists || info.Length > 8192 || info.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-CheckpointMaxAgeDays)) return null;
-                var state = new JavaScriptSerializer().Deserialize<DownloadResume>(File.ReadAllText(info.FullName));
-                return state != null && state.Version == 1 && state.Start == start && state.End == end ? state : null;
+                var json = ReadSmall(info.FullName, 8192);
+                if (json == null) return null;
+                var state = new JavaScriptSerializer { MaxJsonLength = 8192, RecursionLimit = 8 }.Deserialize<DownloadResume>(json);
+                return state != null && state.Version == 1 && state.Start == start && state.End == end && state.ValidMetadata() ? state : null;
             }
             catch { return null; }
         }
         internal void Save(string path)
         {
             using var performance = DownloadPerformance.Measure("checkpoint.write");
-            string meta = path + ".json", staging = meta + ".tmp";
-            File.WriteAllText(staging, new JavaScriptSerializer().Serialize(this));
-            if (File.Exists(meta)) File.Replace(staging, meta, null); else File.Move(staging, meta);
+            WriteCheckpoint(path + ".json", new JavaScriptSerializer().Serialize(this));
         }
         internal static void Delete(string path)
         {
@@ -85,8 +131,10 @@ namespace Geode.Core
             try
             {
                 string layout = path + ".layout";
-                if (File.Exists(layout) && U.FileSize(layout) <= 16384)
-                    return Math.Max(FileTransfer.MaxPartCount, Math.Min(FileTransfer.MaxElasticPieces, File.ReadAllLines(layout).Length));
+                string content = ReadSmall(layout, 16384);
+                if (content != null)
+                    return Math.Max(FileTransfer.MaxPartCount, Math.Min(FileTransfer.MaxElasticPieces,
+                        content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length));
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

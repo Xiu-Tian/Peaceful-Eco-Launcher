@@ -426,14 +426,7 @@ namespace Geode.Core
             {
                 Buffer.Add(line);
                 if (Buffer.Count > MaxBuffer) Buffer.RemoveRange(0, Buffer.Count - MaxBuffer);
-                // Serialize writers: concurrent downloads previously disabled file
-                // logging permanently after the first sharing violation.
-                try
-                {
-                    U.EnsureDir(Paths.LogsDataDir);
-                    Pel.LogPaths.Append("启动器", line);
-                }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("写入日志失败：" + ex.Message); }
+                Pel.LogPaths.AppendRedacted("启动器", line);
                 global::Launcher.BugReport.BugLogBuffer.Add(line);
             }
             var handler = LineAdded;

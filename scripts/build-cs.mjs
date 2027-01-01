@@ -1,18 +1,22 @@
 // 打包成 PCL2 那种小 exe：C# + .NET Framework 4.8 + WebView2
 // 固定主产物：build/PeacefulEcoLauncher.exe。若目录里已有版本名副本，也同步它，避免误启动旧文件。
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mkdir, rm, readdir, stat, copyFile, cp, rename } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { taskIcon, compactStylesheet } from './compact-assets.mjs';
+import { checkWorkspace, checkPublic, checkPath } from './build-paths.mjs';
+import { existsSync, constants } from 'node:fs';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
+import { signingModulus, verifyManifest, releaseIdentity, verifyCandidate } from './check-release-defender.mjs';
 import { loadReleaseMetadata } from './release-metadata.mjs';
-import { verifyBuildTools } from './build-toolchain.mjs';
+import { verifyBuildTools, systemTools } from './build-toolchain.mjs';
 
 const exec = promisify(execFile);
-const run = (file, args, options) => exec(file, args, { windowsHide: true, ...options });
+const run = (file, args, options) => exec(file, args, { cwd: ROOT, windowsHide: true, ...options });
 const ROOT = path.resolve(import.meta.dirname, '..');
 const quarkLab = process.argv.includes('--quark-lab');
 const BUILD = path.resolve(ROOT, quarkLab ? 'build/quark-lab' : process.env.PEL_BUILD_WORK_DIR || 'build');
@@ -59,21 +63,31 @@ async function publishNeutralExecutable(source, destination) {
     throw new Error(`安全发布要求暂存目录与输出目录在同一磁盘，当前暂存目录：${RELEASE_STAGE_DIR}；输出目录：${path.dirname(destination)}。可设置 PEL_BUILD_STAGE_DIR 到输出磁盘上的无完整性标签目录。`);
   }
 
-  const unique = `${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const unique = randomUUID();
   const staged = path.join(RELEASE_STAGE_DIR, `pel-release-${unique}.exe`);
   const previous = path.join(RELEASE_STAGE_DIR, `pel-previous-${unique}.exe`);
-  let previousMoved = false;
+  const expected = createHash('sha256').update(readFileSync(source)).digest('hex');
+  const verifyCopy = file => {
+    if (createHash('sha256').update(readFileSync(file)).digest('hex') !== expected)
+      throw Error('发布文件与编译产物不一致。');
+  };
+  let stagedOwned = false, installed = false, previousMoved = false;
   try {
     // Copy to a neutral temp directory first. Directly overwriting a stale EXE
     // can retain its old Medium label; a same-volume rename installs the fresh,
     // unlabelled file without inheriting the build folder's SACL.
-    await copyFile(source, staged);
+    await copyFile(source, staged, constants.COPYFILE_EXCL);
+    stagedOwned = true;
+    verifyCopy(staged);
     await assertNoMandatoryIntegrityLabel(staged);
     if (existsSync(destination)) {
       await rename(destination, previous);
       previousMoved = true;
     }
     await rename(staged, destination);
+    stagedOwned = false;
+    installed = true;
+    verifyCopy(destination);
     await assertNoMandatoryIntegrityLabel(destination);
     if (previousMoved) {
       await rm(previous, { force: true });
@@ -81,14 +95,14 @@ async function publishNeutralExecutable(source, destination) {
     }
   } catch (error) {
     try {
-      if (existsSync(destination) && previousMoved) await rm(destination, { force: true });
+      if (installed && existsSync(destination)) await rm(destination, { force: true });
       if (previousMoved && existsSync(previous)) await rename(previous, destination);
     } catch (restoreError) {
       throw new Error(`${error.message}; 恢复旧产物失败，请检查 ${previous}：${restoreError.message}`);
     }
     throw error;
   } finally {
-    if (existsSync(staged)) await rm(staged, { force: true });
+    if (stagedOwned && existsSync(staged)) await rm(staged, { force: true });
   }
 }
 
@@ -109,7 +123,13 @@ for (const [label, p] of needed) {
   }
 }
 
+const updateManifestPath = path.resolve(ROOT, process.env.PEL_BUILD_MANIFEST_PATH || 'assets/update-manifest.json');
+checkWorkspace(ROOT, BUILD, OUT_DIR, updateManifestPath);
+for (const file of ['native/bootstrap.c', 'native/updater.c', 'native/updater.manifest',
+  'scripts/embed-bootstrap.ps1', 'scripts/embed-manifest.ps1', 'scripts/set-version-info.ps1',
+  'scripts/Repair-Launcher.cmd', 'scripts/Run-Launcher-Normal.cmd']) checkPath(path.join(ROOT, file));
 verifyBuildTools();
+
 console.log('构建工具校验通过：Roslyn、WebView2、TinyCC');
 if (!process.env.PEL_BUILD_USE_EXISTING_UI_BUNDLE) await import('./build-glass-controls.mjs');
 console.log('\n-> 1/4 打包前端 (web.zip)');
@@ -124,15 +144,28 @@ const entryHtml = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
 // The old React glass controls are still available for development. Only ship
 // them if the page actually includes them; keep all third-party notices.
 const legacyControls = new Set(['glass-controls.bundle.js', 'glass-controls.bundle.css', 'glass-controls.css']);
+// Full skins are already embedded in the managed host. The UI uses the
+// separate face thumbnails; the current guide no longer uses the old join shot.
+const unusedWebAssets = new Set(['steve.png', 'alex.png', 'online-guide-join.png']
+  .filter(name => !entryHtml.includes('assets/' + name))
+  .map(name => path.join('assets', name)));
 await cp(publicDir, WEB, {
   recursive: true,
   filter: source => {
+    checkPublic(source);
     const relative = path.relative(publicDir, source);
     // Don't embed a stale copy from the previous, bundled-audio build.
-    if (relative === path.join('assets', 'landlord-classic-v1.json')) return false;
+    if (unusedWebAssets.has(relative) || relative === path.join('assets', 'landlord-classic-v1.json')) return false;
     return !legacyControls.has(relative) || entryHtml.includes('glass-controls.');
   },
 });
+
+for (const name of await readdir(WEB)) {
+  if (!name.endsWith('.css')) continue;
+  const file = path.join(WEB, name);
+  const css = await compactStylesheet(readFileSync(file, 'utf8'), name);
+  writeFileSync(file, css, 'utf8');
+}
 
 // 给 CSS/JS 加版本号，避免 WebView2 缓存旧的样式（字体改了就看不出来）
 const stamp = Date.now().toString(36);
@@ -166,6 +199,14 @@ html = html.replace('href="app.css"', 'href="app.css?v=' + stamp + '"')
   .replace('src="space-guard-early.js"', 'src="space-guard-early.js?v=' + stamp + '"')
   .replace('src="island-optics.bundle.js"', 'src="island-optics.bundle.js?v=' + stamp + '"')
   .replace('src="app.js"', 'src="app.js?v=' + stamp + '"');
+// Start fetching the module graph while parsing the static page. Match
+// stamped import URLs exactly so Chromium can reuse the compiled modules.
+const preload = [
+  'app.js', 'i18n.js', 'messages.js', 'loader-manager.js', 'browser.js',
+  'online-invite.js', 'online-environment.js', 'online-relays.js', 'landlord.js', 'landlord-audio.js',
+].map(name =>
+  '<link rel="modulepreload" href="' + name + '?v=' + stamp + '" />').join('\n    ');
+html = html.replace('<title>Peaceful Eco Launcher</title>', match => match + '\n    ' + preload);
 writeFileSync(htmlPath, html, 'utf8');
 const appJsPath = path.join(WEB, 'app.js');
 writeFileSync(appJsPath, readFileSync(appJsPath, 'utf8')
@@ -173,6 +214,8 @@ writeFileSync(appJsPath, readFileSync(appJsPath, 'utf8')
   .replace("from './browser.js'", "from './browser.js?v=" + stamp + "'")
   .replace("from './loader-manager.js'", "from './loader-manager.js?v=" + stamp + "'")
   .replace("from './landlord.js'", "from './landlord.js?v=" + stamp + "'")
+  .replace("from './online-relays.js'", "from './online-relays.js?v=" + stamp + "'")
+  .replace("from './online-environment.js'", "from './online-environment.js?v=" + stamp + "'")
   .replace("from './online-invite.js'", "from './online-invite.js?v=" + stamp + "'"), 'utf8');
 
 const landlordPath = path.join(WEB, 'landlord.js');
@@ -184,21 +227,25 @@ writeFileSync(i18nPath, readFileSync(i18nPath, 'utf8')
   .replace("import('./traditional.bundle.js')", "import('./traditional.bundle.js?v=" + stamp + "')")
   .replace("from './messages.js'", "from './messages.js?v=" + stamp + "'"), 'utf8');
 
-await run('tar', ['-a', '-c', '-f', ZIP, '-C', WEB, '.'], { timeout: 60000 });
+await run(systemTools.tar, ['-a', '-c', '-f', ZIP, '-C', WEB, '.'], { timeout: 60000 });
 console.log('   ', ((await stat(ZIP)).size / 1024).toFixed(0), 'KB');
 
 console.log('-> 2/4 编译 C#');
 const sources = [path.join(ROOT, 'BugReporter.cs'), ...(await readdir(path.join(ROOT, 'cs')))
   .filter((f) => f.endsWith('.cs'))
-  .map((f) => path.join('cs', f))];
+  .map((f) => path.join(ROOT, 'cs', f))];
+for (const source of sources) checkPath(source);
 const generatedAssemblyInfo = path.join(BUILD, '.compile', 'BuildInfo.cs');
 await mkdir(path.dirname(generatedAssemblyInfo), { recursive: true });
 writeFileSync(generatedAssemblyInfo,
   `using System.Reflection;\n[assembly: AssemblyVersion("${numericVersion}")]\n[assembly: AssemblyFileVersion("${numericVersion}")]\n[assembly: AssemblyInformationalVersion("${PRODUCT_VERSION}")]\n`,
   'utf8');
+writeFileSync(generatedAssemblyInfo,
+  'namespace Pel { internal static class ReleaseTrust { internal const string Modulus = "' + signingModulus + '"; } }\n',
+  { flag: 'a', encoding: 'utf8' });
 sources.push(generatedAssemblyInfo);
 if (quarkLab) {
-  const manifest = JSON.parse(readFileSync(path.join(ROOT, 'assets', 'update-manifest.json'), 'utf8'));
+  const manifest = verifyManifest(readFileSync(path.join(ROOT, 'assets', 'update-manifest.json')));
   const release = manifest.releases.find(item => item.tag_name === releaseTag && !item.draft);
   const { digest, size } = release?.assets.find(item => item.name === 'PeacefulEcoLauncher.exe') ?? {};
   if (!/^sha256:[0-9a-f]{64}$/.test(digest)) throw Error('缺少当前版本的可信发布摘要，不能构建同版实验');
@@ -234,12 +281,15 @@ if (path.basename(outputName) !== outputName || !outputName.endsWith('.exe')) th
 const compileDir = path.join(BUILD, '.compile');
 await mkdir(compileDir, { recursive: true });
 await run('javac', ['--release','8','-encoding','UTF-8','-d',compileDir,path.join(ROOT,'assets','helper','PELOptiFineInstall.java')], {timeout:60000});
+const managedIcon = path.join(compileDir, 'task.ico');
+checkPath(managedIcon);
+writeFileSync(managedIcon, taskIcon(readFileSync(path.join(ROOT, 'assets', 'app.ico'))));
 // Keep the verified SDK separate from the web root. Zip entries preserve the
 // original lengths so the host can read just the required files on demand.
 const webViewSdk = path.join(compileDir, 'webview2.zip');
 const sdkEntries = [CORE, WINFORMS, LOADER, LOADER_X86].map(file =>
   path.relative(WV, file).split(path.sep).join('/'));
-await run('tar', ['-a', '-c', '-f', webViewSdk, '-C', WV, ...sdkEntries], { timeout: 60000 });
+await run(systemTools.tar, ['-a', '-c', '-f', webViewSdk, '-C', WV, ...sdkEntries], { timeout: 60000 });
 const manifestPath = path.join(compileDir, 'app.manifest');
 writeFileSync(manifestPath, readFileSync(path.join(ROOT, 'assets', 'app.manifest'), 'utf8')
   .replace(/(<assemblyIdentity\s+version=")[^"]+(")/, (_, before, after) => before + numericVersion + after), 'utf8');
@@ -281,7 +331,7 @@ const args = [
   '/deterministic',
   '/utf8output',
   `/out:${compiledExePath}`,
-  `/win32icon:${path.join(ROOT, 'assets', 'app.ico')}`,
+  `/win32icon:${managedIcon}`,
   `/win32manifest:${manifestPath}`,
   `/resource:${path.join(ROOT, 'assets', 'app.ico')},app.ico`,
   `/resource:${ZIP},web.zip`,
@@ -291,6 +341,7 @@ const args = [
   `/resource:${releaseNotesPath},release-notes.txt`,
   `/resource:${path.join(ROOT, 'assets', 'resource-zh.tsv')},resource-zh.tsv`,
   `/resource:${path.join(ROOT, 'assets', 'java-notes-zh.json')},java-notes-zh.json`,
+  `/resource:${path.join(ROOT, 'scripts', 'mc-relay.ps1')},mc-relay.ps1`,
   `/resource:${moduleManifestPath},multiplayer-module-manifest.json`,
   `/resource:${path.join(ROOT, 'assets', 'app.config')},launcher.config`,
   `/resource:${webViewSdk},webview2.zip`,
@@ -302,15 +353,31 @@ const args = [
   ...sources,
 ];
 
-// 公开版不读取或嵌入本地服务密钥。
+// 仅限本地构建输入。压缩不是加密；不要把密钥写进命令行、日志或前端。
+const keySource = path.join(ROOT, 'assets', 'curseforge-key.txt');
+const keyResource = path.join(compileDir, 'curseforge-' + randomUUID() + '.gz');
+let keyWritten = false;
+const defaultKey = existsSync(keySource) ? readFileSync(keySource, 'utf8')
+  .split(/\r?\n/).map(line => line.trim()).find(line => line && !line.startsWith('#')) : undefined;
+if (existsSync(keySource) && (!defaultKey || defaultKey.length < 20 || defaultKey.length > 512 || /\p{Cc}/u.test(defaultKey))) {
+  throw new Error('本地 CurseForge 密钥文件为空或格式无效，已停止打包。');
+}
+console.log('   CurseForge：' + (defaultKey ? '使用内置密钥' : '未配置内置密钥'));
 let output = '';
 try {
+  if (defaultKey) {
+    writeFileSync(keyResource, gzipSync(defaultKey), { flag: 'wx', mode: 0o600 });
+    keyWritten = true;
+    args.push(`/resource:${keyResource},curseforge-default.gz,private`);
+  }
   const r = await run(CSC, args, { timeout: 300000, maxBuffer: 64 * 1024 * 1024 });
   output = (r.stdout + r.stderr).trim();
 } catch (e) {
   output = ((e.stdout ?? '') + (e.stderr ?? String(e))).trim();
   console.error(output);
   throw new Error('编译启动器失败');
+} finally {
+  if (keyWritten) await rm(keyResource, { force: true });
 }
 if (output) console.log(output.split('\n').map((l) => '    ' + l).join('\n'));
 if (!existsSync(compiledExePath)) {
@@ -319,7 +386,7 @@ if (!existsSync(compiledExePath)) {
 }
 
 console.log('-> 写入简体中文 Windows 版本信息');
-await run('powershell.exe', [
+await run(systemTools.powershell, [
   '-NoProfile',
   '-ExecutionPolicy', 'Bypass',
   '-File', path.join(ROOT, 'scripts', 'set-version-info.ps1'),
@@ -339,11 +406,11 @@ console.log('-> 编译独立更新器');
 const updaterExe = path.join(compileDir, 'PELUpdater.exe');
 await run(TCC, ['-m32', '-Wl,-subsystem=windows', '-o', updaterExe,
   path.join(ROOT, 'native', 'updater.c'), '-luser32'], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
-await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'embed-manifest.ps1'),
+await run(systemTools.powershell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'embed-manifest.ps1'),
   '-Exe', updaterExe, '-Manifest', path.join(ROOT, 'native', 'updater.manifest')], { timeout: 60000 });
 await run(TCC, ['-m32', '-Wl,-subsystem=windows', '-I' + compileDir, '-o', compiledExePath,
   path.join(ROOT, 'native', 'bootstrap.c'), '-luser32', '-lgdi32'], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
-await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'embed-bootstrap.ps1'),
+await run(systemTools.powershell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(ROOT, 'scripts', 'embed-bootstrap.ps1'),
   '-Target', compiledExePath, '-Payload', managedPath, '-Manifest', manifestPath, '-Icon', path.join(ROOT, 'assets', 'app.ico'), '-Repair', path.join(ROOT, 'scripts', 'Repair-Launcher.cmd'), '-NormalLaunch', path.join(ROOT, 'scripts', 'Run-Launcher-Normal.cmd'), '-Updater', updaterExe], { timeout: 60000 });
 console.log('-> 3/4 输出到 ' + OUT_DIR);
 await mkdir(OUT_DIR, { recursive: true });
@@ -380,30 +447,7 @@ await rm(path.join(OUT_DIR, 'Repair-Launcher.cmd'), { force: true });
 await rm(path.join(OUT_DIR, 'Run-Launcher-Normal.cmd'), { force: true });
 const size = (await stat(outputPath)).size;
 const sha256 = createHash('sha256').update(readFileSync(outputPath)).digest('hex');
-const updateManifest = {
-  schemaVersion: 1,
-  releases: [{
-    tag_name: releaseTag,
-    name: `PeacefulEcoLauncher ${PRODUCT_VERSION}`,
-    body: releaseNotes,
-    draft: false,
-    prerelease,
-    assets: [{
-      name: outputName,
-      digest: 'sha256:' + sha256,
-      size,
-      browser_download_url: `https://github.com/Xiu-Tian/Peaceful-Eco-Launcher/releases/download/${releaseTag}/${outputName}`,
-    }],
-  }],
-};
+writeFileSync(outputPath + '.sha256', sha256 + '  ' + outputName + '\n');
 if (quarkLab) console.log('-> 仅供本地同版实验，不生成发布清单。安装确认后实验 EXE 会被正式包替换。');
-else if (betaUpdateBridge) console.log('-> Beta 过渡构建：保留正式发布的更新清单');
-else {
-  const updateManifestPath = process.env.PEL_BUILD_MANIFEST_PATH
-    ? path.resolve(ROOT, process.env.PEL_BUILD_MANIFEST_PATH) : path.join(ROOT, 'assets', 'update-manifest.json');
-  await mkdir(path.dirname(updateManifestPath), { recursive: true });
-  writeFileSync(updateManifestPath, JSON.stringify(updateManifest, null, 2) + '\n', 'utf8');
-  console.log('-> 生成静态更新清单：' + updateManifestPath);
-  console.log('仅完成本地构建，尚未通过 Defender 发版验收。发布前运行 npm run check:release -- "浏览器下载的候选 EXE 路径"');
-}
+else console.log('本地构建完成，未签发官方更新清单。');
 console.log(`\nOK ${outputPath}  (${(size / 1024).toFixed(0)} KB)\n`);

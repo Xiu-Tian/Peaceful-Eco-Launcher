@@ -25,6 +25,9 @@ export function suppressLauncherShortcuts(doc) {
     if (target?.isContentEditable || target?.closest?.(keyboardControls)) return;
     event.preventDefault();
   }, true);
+  // MainForm disables zoom in WebView2. A cancelable document wheel listener
+  // would make every scroll wait for the renderer, even without Ctrl.
+  if (doc.defaultView?.chrome?.webview) return;
   doc.addEventListener('wheel', event => {
     if (event.ctrlKey || event.metaKey) event.preventDefault();
   }, { capture: true, passive: false });

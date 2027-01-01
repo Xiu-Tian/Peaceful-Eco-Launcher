@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Pel
 {
@@ -15,17 +17,18 @@ namespace Pel
             // Each .minecraft root has an independent display cache.
             // v8: foreign jar and inheritance references do not establish PEL ownership.
             var text = new StringBuilder("v8|" + Store.McDir);
-            Action<string> add = path => {
-                var file = new FileInfo(path);
+            Action<FileInfo> add = file => {
+                string path = file.FullName;
                 text.Append('|').Append(path).Append(':').Append(file.Exists ? file.Length : -1).Append(':').Append(file.Exists ? file.LastWriteTimeUtc.Ticks : 0);
             };
             LibraryFolders.All();
-            add(Instances.MetadataPath);
-            add(Path.Combine(Store.AppDir, "library-folders.json"));
+            add(new FileInfo(Instances.MetadataPath));
+            add(new FileInfo(Path.Combine(Store.AppDir, "library-folders.json")));
             foreach (string dir in Store.VersionDirectories(settings).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
             {
                 text.Append('|').Append(dir);
-                foreach (string file in Directory.GetFiles(dir).OrderBy(p => p, StringComparer.OrdinalIgnoreCase)) add(file);
+                // Directory enumeration already returns length and last-write time.
+                foreach (var file in new DirectoryInfo(dir).EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase)) add(file);
                 foreach (string child in new[] { "mods", "saves" }) {
                     string path = Path.Combine(dir, child);
                     text.Append('|').Append(path).Append(':').Append(Directory.Exists(path) ? Directory.GetLastWriteTimeUtc(path).Ticks : 0);
@@ -208,12 +211,48 @@ namespace Pel
             if (!string.IsNullOrWhiteSpace(jar) && !string.Equals(jar, inherits, StringComparison.OrdinalIgnoreCase)) yield return jar;
         }
 
+        // Start only after recovery and migration have completed. The first
+        // bootstrap consumes this scan once; refresh and retry always rescan.
+        private static Task<List<Dictionary<string, object>>> _startupScan;
+        private static string[] _startupRoots;
+        private static readonly TimeSpan SnapshotLifetime = TimeSpan.FromSeconds(10);
+        private static readonly System.Diagnostics.Stopwatch ScanAge = new System.Diagnostics.Stopwatch();
+
+        internal static void BeginStartupScan(Settings settings)
+        {
+            _startupRoots = Store.RegisteredGameDirs(settings).ToArray();
+            _startupScan = Task.Run(() =>
+            {
+                var rows = ReadRoots(settings, _startupRoots, true);
+                ScanAge.Restart();
+                return rows;
+            });
+        }
+
+        internal static async Task<List<Dictionary<string, object>>> ForBootstrap(Settings settings)
+        {
+            var scan = Interlocked.Exchange(ref _startupScan, null);
+            if (scan != null)
+            {
+                var rows = await scan.ConfigureAwait(false);
+                if (ScanAge.Elapsed < SnapshotLifetime &&
+                    _startupRoots.SequenceEqual(Store.RegisteredGameDirs(settings), StringComparer.OrdinalIgnoreCase))
+                    return rows;
+            }
+            return await Task.Run(() => ReadAll(settings)).ConfigureAwait(false);
+        }
+
         internal static List<Dictionary<string, object>> ReadAll(Settings settings)
         {
+            return ReadRoots(settings, Store.RegisteredGameDirs(settings), false);
+        }
+
+        private static List<Dictionary<string, object>> ReadRoots(Settings settings, IEnumerable<string> roots, bool writeCache)
+        {
             var all = new List<Dictionary<string, object>>();
-            foreach (string root in Store.RegisteredGameDirs(settings))
+            foreach (string root in roots)
             {
-                try { using (Store.UseGameDir(root)) all.AddRange(Read(settings)); }
+                try { using (Store.UseGameDir(root)) all.AddRange(ReadCore(settings, writeCache)); }
                 catch (Exception ex) { Geode.Core.Log.Warn("读取游戏实例列表失败：" + root + "；" + ex.Message); }
             }
             return all.OrderByDescending(v => Json.Str(v.ContainsKey("releaseTime") ? v["releaseTime"] : null)).ToList();

@@ -126,6 +126,31 @@ namespace Pel
             return output;
         }
 
+        internal static string SearchVersionParameter(string mc)
+        {
+            var versions = ResourceModCategory.Values(mc);
+            if (versions.Length > 4) throw new ArgumentException("游戏版本最多可选 4 项");
+            if (versions.Length == 0) return "";
+            return versions.Length == 1 ? "gameVersion=" + Uri.EscapeDataString(versions[0])
+                : "gameVersions=" + Uri.EscapeDataString(Json.Stringify(versions));
+        }
+
+        internal static IEnumerable<string> SearchFilters(string catalogType, string mc, string loader, string modCategory)
+        {
+            var version = SearchVersionParameter(mc);
+            if (version.Length > 0) yield return version;
+            if (UsesLoaderFilter(catalogType))
+            {
+                var loaders = ResourceModCategory.Values(loader).Select(LoaderId).Where(id => id > 0).Distinct().ToArray();
+                if (loaders.Length == 1 && version.Length > 0) yield return "modLoaderType=" + loaders[0];
+                else if (loaders.Length > 0) yield return "modLoaderTypes=" + Uri.EscapeDataString(Json.Stringify(loaders));
+            }
+            if (catalogType != "mod") yield break;
+            var ids = ResourceModCategory.Values(modCategory).SelectMany(ResourceModCategory.CurseForgeIds).Distinct().ToArray();
+            if (ids.Length > 10) throw new ArgumentException("CF_CATEGORY_LIMIT");
+            if (ids.Length > 0) yield return "categoryIds=" + Uri.EscapeDataString(Json.Stringify(ids));
+        }
+
         internal static CurseForgeSearchResult Search(string query, string projectType, string mc, string loader,
             int limit, int offset, string sort, string modCategory = "", string exactSlugOverride = "", CancellationToken cancellationToken = default(CancellationToken))
         {
@@ -161,19 +186,7 @@ namespace Pel
                 string search = query.Trim();
                 parameters.Add("searchFilter=" + Uri.EscapeDataString(search.Substring(0, Math.Min(search.Length, 100))));
             }
-            if (!string.IsNullOrWhiteSpace(mc))
-            {
-                parameters.Add("gameVersion=" + Uri.EscapeDataString(mc.Trim()));
-                // 资源包 / 光影 / 数据包没有加载器维度；带上 modLoaderType 会把结果筛成空。
-                if (UsesLoaderFilter(catalogType))
-                {
-                    int loaderId = LoaderId(loader);
-                    if (loaderId > 0) parameters.Add("modLoaderType=" + loaderId);
-                }
-            }
-            int[] categoryIds = catalogType == "mod" ? ResourceModCategory.CurseForgeIds(modCategory) : new int[0];
-            if (categoryIds.Length > 0)
-                parameters.Add("categoryIds=" + string.Join(",", categoryIds));
+            parameters.AddRange(SearchFilters(catalogType, mc, loader, modCategory));
             string endpoint = "https://api.curseforge.com/v1/mods/search?" + string.Join("&", parameters);
             string text = Downloader.CurseForgeSearchGetString(endpoint, apiKey, cancellationToken).GetAwaiter().GetResult();
             Dictionary<string, object> root = Json.Obj(Json.Parse(text));
@@ -353,7 +366,7 @@ namespace Pel
             return archive ? ParsePackVersionFile(data, project, mc, loader) : ParseVersionFile(data, project, mc, loader);
         }
 
-        private static ModrinthVersion ParseVersionFile(object raw, long numericId, string mc, string loader)
+        internal static ModrinthVersion ParseVersionFile(object raw, long numericId, string mc, string loader)
         {
             Dictionary<string, object> file = Json.Obj(raw);
             if (file == null || !Json.Bool(Json.Pick(file, "isAvailable"), false)) return null;

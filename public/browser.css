@@ -22,13 +22,13 @@ html[data-theme="dark"] .deepseek-glyph { background:#273751!important; color:#8
 .browser-log-controls { position:relative; z-index:6; display:flex; align-items:center; gap:9px; flex:0 1 580px; width:min(580px,100%); min-width:0; padding:6px 7px 6px 12px; border:1px solid var(--button-border); border-radius:13px; background:var(--browser-controls); box-shadow:0 2px 8px rgba(38,82,57,.04) }
 .browser-log-controls-label { flex:none; color:var(--browser-text); font-size:var(--pel-caption); font-weight:700; white-space:nowrap }
 .browser-log-picker-anchor { position:relative; display:flex; flex:1; min-width:0; align-self:stretch }
-.browser-log-version-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-width:0; height:36px; padding:0 10px 0 12px; border:1px solid var(--button-border); border-radius:9px; background:var(--browser-surface); color:var(--browser-text); font:inherit; font-size:var(--pel-caption); text-align:left; cursor:pointer; transition:border-color .16s ease,box-shadow .16s ease,background .16s ease }
+.browser-log-version-trigger { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-width:0; height:36px; padding:0 10px 0 12px; border:1px solid var(--button-border); border-radius:9px; background:var(--browser-surface); color:var(--browser-text); font:inherit; font-size:var(--pel-caption); text-align:left; cursor:pointer; transition:border-color var(--motion-fast) ease,box-shadow var(--motion-fast) ease,background var(--motion-fast) ease }
 .browser-log-version-trigger:hover:not(:disabled) { border-color:var(--button-focus); background:color-mix(in srgb,var(--browser-surface) 94%,var(--browser-text)) }
 .browser-log-version-trigger:focus-visible,.browser-address input:focus-visible { border-color:var(--button-focus) }
 .browser-log-version-trigger:disabled { cursor:default }
 .browser-log-version-trigger:disabled .browser-log-chevron { opacity:.55 }
 .browser-log-current { overflow:hidden; color:var(--browser-text); font-size:var(--pel-caption); font-weight:650; text-overflow:ellipsis; white-space:nowrap }
-.browser-log-chevron { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:transform .18s ease }
+.browser-log-chevron { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:transform var(--motion-fast) ease }
 .browser-log-version-trigger[aria-expanded="true"] .browser-log-chevron { transform:rotate(180deg) }
 /* Match native LogPickerTile height; popover styles are shared with other lists. */
 .browser-log-panel.cs-menu { min-width:0; box-sizing:border-box; overflow:hidden }

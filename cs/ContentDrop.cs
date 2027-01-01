@@ -11,6 +11,61 @@ namespace Pel
     // by a non-overwriting move on the same volume as the instance.
     internal static class ContentDrop
     {
+        private static readonly HashSet<string> PackMarkers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "modrinth.index.json", "mmc-pack.json", "manifest.json", "mcbbs.packmeta", "modpack.json" };
+
+        internal sealed class Preview
+        {
+            public string name, kind = "", error = "";
+        }
+
+        // Read archive directories only. Never extract or execute dropped files for detection.
+        internal static Preview Inspect(string source)
+        {
+            var item = new Preview { name = Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar)) };
+            try
+            {
+                RejectLink(source);
+                if (Directory.Exists(source))
+                {
+                    if (Directory.Exists(Path.Combine(source, "shaders"))) item.kind = "shaderpacks";
+                    else if (File.Exists(Path.Combine(source, "pack.mcmeta")) &&
+                        (!Directory.Exists(Path.Combine(source, "data")) || Directory.Exists(Path.Combine(source, "assets"))))
+                        item.kind = "resourcepacks";
+                    else item.error = "未找到材质包或光影的根目录";
+                    return item;
+                }
+                string ext = Path.GetExtension(source).ToLowerInvariant();
+                if (ext != ".jar" && ext != ".zip") { item.error = "请选择 JAR 或 ZIP"; return item; }
+                using (var zip = ZipFile.OpenRead(source))
+                {
+                    if (ext == ".jar")
+                    {
+                        string[] markers = { "fabric.mod.json", "quilt.mod.json", "META-INF/mods.toml",
+                            "META-INF/neoforge.mods.toml", "mcmod.info", "optifine/Installer.class", "litemod.json" };
+                        if (markers.Any(key => zip.GetEntry(key) != null) ||
+                            zip.Entries.Any(e => e.Name.StartsWith("mod_", StringComparison.Ordinal) && e.Name.EndsWith(".class", StringComparison.Ordinal)))
+                            item.kind = "mods";
+                        else item.error = "未识别到模组信息，请确认不是普通 Java 程序";
+                    }
+                    else if (zip.Entries.Any(e => e.FullName.StartsWith("shaders/", StringComparison.Ordinal) && e.Name.Length > 0))
+                        item.kind = "shaderpacks";
+                    else if (zip.GetEntry("pack.mcmeta") != null)
+                    {
+                        if (zip.Entries.Any(e => e.FullName.StartsWith("data/", StringComparison.Ordinal)) &&
+                            !zip.Entries.Any(e => e.FullName.StartsWith("assets/", StringComparison.Ordinal)))
+                            item.error = "这是数据包，不是材质包";
+                        else item.kind = "resourcepacks";
+                    }
+                    else if (zip.Entries.Any(e => PackMarkers.Contains(e.Name)))
+                        item.kind = "modpack";
+                    else item.error = "ZIP 根目录缺少 pack.mcmeta 或 shaders，请检查是否多套了一层目录";
+                }
+            }
+            catch (Exception ex) { item.error = "无法读取文件：" + ex.Message; }
+            return item;
+        }
+
         internal sealed class Result
         {
             public string name;

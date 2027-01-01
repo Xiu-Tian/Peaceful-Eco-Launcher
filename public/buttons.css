@@ -20,13 +20,13 @@
   --button-danger-fg: #974740;
   --button-danger-hover: #f3ddd9;
   --button-radius: 999px;
-  --button-duration: 180ms;
-  --press-in: 80ms cubic-bezier(.2,.7,.3,1);
-  --press-out: 320ms cubic-bezier(.2,1.55,.4,1);
+  --button-duration: var(--motion-fast);
+  --press-in: var(--motion-snap) var(--motion-ease);
+  --press-out: var(--motion-release) var(--motion-ease);
   --press-tint: #527c691f;
   --button-focus: #52816f;
-  --fold-ease: cubic-bezier(.22,.8,.22,1);
-  --fold-time: 360ms;
+  --fold-ease: var(--motion-ease);
+  --fold-time: var(--motion-mid);
 }
 html[data-theme="dark"] {
   --button-primary-bg: #375a50;
@@ -159,7 +159,7 @@ html:is([data-theme],:root) body :is(#pel-button-specificity,
     .home-music-controls button,.home-playlist-browser button,.wiz-addon.disabled *,:has(button:active,a:active,input:active),
     :where(.resource-toolbar .resource-filter .cs-trigger,.account-select-wrap .cs-trigger)) {
   background-color: var(--press-color, var(--press-tint)) !important;
-  transition: scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+  transition: scale var(--press-in),background-color var(--press-in),color var(--press-in) !important;
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion) body :is(.chip,.resource-version-chip,.home-featured-action,
@@ -173,7 +173,7 @@ html:is([data-theme],:root) body :is(#pel-button-specificity,
     scale: var(--press-scale);
   }
   html:not(.reduce-motion) .side-tool-button:enabled:active {
-    transition: scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+    transition: scale var(--press-in),background-color var(--press-in),color var(--press-in) !important;
   }
   /* The hit area stays stationary, even on the small transport buttons. */
   html:not(.reduce-motion) .home-music-controls button > svg {
@@ -195,7 +195,7 @@ html:is([data-theme],:root) body :is(#pel-button-specificity,
     .home-text-action,.account-skin-entry,.account-third-server-reset,.skin-variant-picker button,
     .profile-tabs button,.account-tab,.mod-cart-mode button,.settings-env-link,#javaPathReset
   ) {
-    transition: scale var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) ease,
+    transition: scale var(--motion-release) var(--motion-ease),background-color var(--motion-fast) ease,
       color var(--motion-fast) ease,border-color var(--motion-fast) ease;
     &:is(:active,[data-pressed="true"]):not(:disabled,[aria-disabled="true"],.disabled) {
       scale:.97;
@@ -207,15 +207,15 @@ html:is([data-theme],:root) body :is(#pel-button-specificity,
     .storage-directory-menu button,.account-menu button,.mod-cart-help summary,
     #btnStorageEntry,#btnJavaEntry,#btnModpackImport,#btnDeepSeek
   ) {
-    transition:scale var(--press-out),transform 180ms cubic-bezier(.2,.8,.3,1),
-      background-color 140ms ease,color 140ms ease,border-color 140ms ease !important;
+    transition:scale var(--press-out),transform var(--motion-fast) cubic-bezier(.2,.8,.3,1),
+      background-color var(--motion-fast) ease,color var(--motion-fast) ease,border-color var(--motion-fast) ease !important;
   }
   html:not(.reduce-motion) body :is(
     .account-row-menu-btn,.storage-more-button,
     .storage-directory-menu button,.account-menu button,#btnStorageEntry,
     #btnJavaEntry,#btnModpackImport,#btnDeepSeek
   ):is(:active,[data-pressed="true"]):not(:disabled) {
-    transition:scale var(--press-in),background-color 45ms ease-out,color 70ms ease-out !important;
+    transition:scale var(--press-in),background-color var(--press-in),color var(--press-in) !important;
   }
   html:not(.reduce-motion) body .account-row-menu-btn.menu-open {
     transform:rotate(90deg);
@@ -263,36 +263,36 @@ html:is([data-theme],:root) body :is(#pel-button-specificity,
 }
 @media (prefers-reduced-motion:no-preference) {
   html:not(.reduce-motion) .settings-toggle-control {
-    transition:background-color .24s var(--fold-ease),opacity .18s;
+    transition:background-color var(--motion-switch) var(--fold-ease),opacity var(--motion-switch);
   }
   html:not(.reduce-motion) .settings-toggle-control::after {
-    transition:transform .24s var(--fold-ease),scale var(--press-out);
+    transition:transform var(--motion-switch) var(--fold-ease),scale var(--press-out);
   }
   html:not(.reduce-motion) .settings-toggle-control:enabled:active::after {
     scale:1.08 .94;
   }
   html:not(.reduce-motion) :is(.home-playlist-body,.settings-java-fold) {
-    transition:grid-template-rows var(--fold-time) var(--fold-ease),opacity .24s,
+    transition:grid-template-rows var(--fold-time) var(--fold-ease),opacity var(--motion-mid),
       margin-top var(--fold-time) var(--fold-ease);
   }
   html:not(.reduce-motion) :is(.home-playlist-chevron,
       #javaInventoryToggle svg,details > summary > span[aria-hidden]) {
-    transition:transform .34s var(--fold-ease);
+    transition:transform var(--motion-mid) var(--fold-ease);
   }
   html:not(.reduce-motion) .launcher-release-fold {
-    transition:grid-template-rows var(--motion-mid) var(--fold-ease),opacity var(--motion-fast) var(--fold-ease);
+    transition:grid-template-rows var(--motion-mid) var(--fold-ease),opacity var(--motion-mid) var(--fold-ease);
   }
   html:not(.reduce-motion) #launcherNotesToggle::after {
     transition:transform var(--motion-mid) var(--fold-ease);
   }
   html:not(.reduce-motion) .library-version-fold {
-    transition:grid-template-rows .1s var(--fold-ease),opacity .1s;
+    transition:grid-template-rows var(--fold-time) var(--fold-ease),opacity var(--fold-time);
   }
-  html:not(.reduce-motion) .library-group-chevron { transition:transform .1s var(--fold-ease); }
+  html:not(.reduce-motion) .library-group-chevron { transition:transform var(--fold-time) var(--fold-ease); }
   @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
     html:not(.reduce-motion) details:not(.online-guide,.mod-cart-help,.bedrock-content-menu)::details-content {
       interpolate-size:allow-keywords;block-size:0;overflow:clip;opacity:0;
-      transition:block-size var(--fold-time) var(--fold-ease),opacity .24s,
+      transition:block-size var(--fold-time) var(--fold-ease),opacity var(--motion-mid),
         content-visibility var(--fold-time) allow-discrete;
     }
     html:not(.reduce-motion) details:not(.online-guide,.mod-cart-help,.bedrock-content-menu)[open]::details-content {

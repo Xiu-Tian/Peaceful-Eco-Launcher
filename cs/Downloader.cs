@@ -63,7 +63,7 @@ namespace Geode.Core
                 {
                     // TLS 1.3 只有 Windows 11 / 新版 SChannel 支持；在 Win10 上强开会触发
                     // “安全包中没有可用的凭证”，导致所有 HTTPS 请求直接失败。
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11;
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                     try
                     {
                         if (Environment.OSVersion.Version.Build >= 22000)
@@ -74,7 +74,6 @@ namespace Geode.Core
                     int workerMin, completionMin;
                     ThreadPool.GetMinThreads(out workerMin, out completionMin);
                     ThreadPool.SetMinThreads(Math.Max(workerMin, 128), Math.Max(completionMin, 128));
-                    ServicePointManager.CheckCertificateRevocationList = false;
                     ServicePointManager.Expect100Continue = false;
 
                     var dh = new HttpClientHandler();
@@ -160,10 +159,22 @@ namespace Geode.Core
             return proxied ? _headerProxied : _headerDirect;
         }
 
+        private static void AddCurseForgeKey(HttpRequestMessage request, string key)
+        {
+            var uri = request.RequestUri;
+            if (uri == null || !uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort
+                || uri.Host != "api.curseforge.com" || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0
+                || !uri.AbsolutePath.StartsWith("/v1/", StringComparison.Ordinal)
+                || string.IsNullOrWhiteSpace(key) || key.Length > 512 || Array.Exists(key.ToCharArray(), char.IsControl))
+                throw new InvalidOperationException("CurseForge 凭据或请求目标无效");
+            request.Headers.Add("x-api-key", key);
+        }
+
         internal static void ValidateCurseForgeUrl(string value)
         {
             Uri uri;
             if (!Uri.TryCreate(value, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps
+                || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0
                 || !(uri.Host.Equals("api.curseforge.com", StringComparison.OrdinalIgnoreCase)
                     || uri.Host.EndsWith(".curseforge.com", StringComparison.OrdinalIgnoreCase)
                     || uri.Host.Equals("curseforge.com", StringComparison.OrdinalIgnoreCase)
@@ -204,7 +215,7 @@ namespace Geode.Core
                     using (var request = new HttpRequestMessage(batchFileId > 0 ? HttpMethod.Post : HttpMethod.Get,
                         host + (batchFileId > 0 ? "/v1/mods/files" : endpoint)))
                     {
-                        if (official) request.Headers.Add("x-api-key", apiKey);
+                        if (official) AddCurseForgeKey(request, apiKey);
                         if (batchFileId > 0) request.Content = new StringContent("{\"fileIds\":["
                             + batchFileId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]}", System.Text.Encoding.UTF8, "application/json");
                         try
@@ -227,15 +238,21 @@ namespace Geode.Core
             }
         }
 
-        internal static async Task<string> CurseForgeFingerprintAsync(uint fingerprint, string apiKey, CancellationToken ct)
+        internal static Task<string> CurseForgeFingerprintAsync(uint fingerprint, string apiKey, CancellationToken ct)
+            => CurseForgeFingerprintsAsync(new[] { fingerprint }, apiKey, ct);
+
+        internal static async Task<string> CurseForgeFingerprintsAsync(uint[] fingerprints, string apiKey, CancellationToken ct)
         {
+            if (fingerprints == null || fingerprints.Length == 0 || fingerprints.Length > 40)
+                throw new ArgumentException("CurseForge 文件指纹批次无效");
             bool official = !string.IsNullOrWhiteSpace(apiKey);
             string host = official ? "https://api.curseforge.com" : "https://mod.mcimirror.top/curseforge";
             using (await FileTransfer.AcquireRequestSlotAsync(ct).ConfigureAwait(false))
             using (var request = new HttpRequestMessage(HttpMethod.Post, host + "/v1/fingerprints/432"))
             {
-                if (official) request.Headers.TryAddWithoutValidation("x-api-key", apiKey);
-                request.Content = new StringContent("{\"fingerprints\":[" + fingerprint.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]}", Encoding.UTF8, "application/json");
+                if (official) AddCurseForgeKey(request, apiKey);
+                string values = string.Join(",", fingerprints.Distinct().Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                request.Content = new StringContent("{\"fingerprints\":[" + values + "]}", Encoding.UTF8, "application/json");
                 Get(UseSystemProxy); // initialize TLS defaults before the no-redirect client
                 using (var response = await GetWithHeaders(UseSystemProxy).SendAsync(request, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false))
                 {
@@ -292,7 +309,7 @@ namespace Geode.Core
             using (var slot = await FileTransfer.AcquireRequestSlotAsync(token).ConfigureAwait(false))
             using (var request = new HttpRequestMessage(HttpMethod.Get, url))
             {
-                if (key != null) request.Headers.TryAddWithoutValidation("x-api-key", key);
+                if (key != null) AddCurseForgeKey(request, key);
                 // The header client never follows redirects, on either route.
                 using (var response = await GetWithHeaders(proxy).SendAsync(request, HttpCompletionOption.ResponseContentRead, token).ConfigureAwait(false))
                 {
@@ -398,7 +415,7 @@ namespace Geode.Core
                     using (var request = new HttpRequestMessage(HttpMethod.Get, url))
                     {
                         timeout.CancelAfter(MetaTimeoutMs);
-                        request.Headers.TryAddWithoutValidation("x-api-key", apiKey);
+                        AddCurseForgeKey(request, apiKey);
                         using (var response = await GetWithHeaders(proxy).SendAsync(request, HttpCompletionOption.ResponseContentRead, timeout.Token).ConfigureAwait(false))
                         {
                             if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400)

@@ -1,4 +1,6 @@
 using System;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -17,19 +19,15 @@ namespace Pel
     /// - GetPerformanceInfo：提交量、提交上限、系统缓存
     ///
     /// 系统回收使用 Windows Native API：
-    /// NtSetSystemInformation(SystemMemoryListInformation = 0x50)
-    /// + MemoryEmptyWorkingSets (2，仅全系统) / MemoryFlushModifiedList (3，仅深度清理) / MemoryPurgeStandbyList (4)
-    ///
-    /// 该 Native 接口不是公开受支持的 SDK API；只在独立的管理员 helper 进程中执行，
-    /// 普通清理只回收待机缓存；深度清理额外裁剪应用工作集、系统文件缓存并请求写回修改页。
+    /// 轻量模式只回收低优先级待机页。手动深度清理按 Mem Reduct 3.5.2
+    /// 默认顺序执行六项操作，不清空普通待机页，不强制写回修改页列表。
     /// </summary>
     internal static class SystemMemoryCleanup
     {
         internal enum Mode { Standby, Protected, SystemWide }
         private const int SystemMemoryListInformation = 0x50;
+        private const int MemoryPurgeLowPriorityStandbyList = 5;
         private const int MemoryEmptyWorkingSets = 2;
-        private const int MemoryFlushModifiedList = 3;
-        private const int MemoryPurgeStandbyList = 4;
 
         private const uint TOKEN_QUERY = 0x0008;
         private const uint TOKEN_ADJUST_PRIVILEGES = 0x0020;
@@ -38,19 +36,59 @@ namespace Pel
         private const int ERROR_CANCELLED = 1223;
         private const int HelperTimeoutMs = 15000;
         private const int DeepHelperTimeoutMs = 60000;
-        private const uint StatusPrivilegeNotHeld = 0xC0000061u;
         // Only this explicit exit value is success. A normal or crashed process cannot
         // be mistaken for a successful cleanup just because it produced no result.
         private const int HelperSuccess = 0x50454C00;
         private const int HelperFailed = 0x50454C01;
         private const int HelperDeep = 0x50454D00;
-        private const int HelperSystemWide = 0x50454E00;
+        private const int HelperSystemWide = 0x50454F00;
         [Flags]
-        private enum DeepSteps
+        private enum Steps
         {
-            WorkingSets = 1, FileCache = 2, Modified = 4, Standby = 8,
-            All = WorkingSets | FileCache | Modified | Standby
+            WorkingSets = 1, FileCache = 2, LowPriority = 4, Volumes = 8, Registry = 16, Combine = 32,
+            All = WorkingSets | FileCache | LowPriority | Volumes | Registry | Combine
         }
+
+        private const int SystemFileCacheInformationEx = 81;
+        private const int SystemCombinePhysicalMemoryInformation = 130;
+        private const int SystemRegistryReconciliationInformation = 155;
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct FileCacheInfo
+        {
+            public UIntPtr CurrentSize, PeakSize;
+            public uint PageFaultCount;
+            public UIntPtr MinimumWorkingSet, MaximumWorkingSet, CurrentWithTransition, PeakWithTransition;
+            public uint TransitionRePurposeCount, Flags;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct CombineInfo
+        {
+            public IntPtr Handle;
+            public UIntPtr PagesCombined;
+            public uint Flags;
+        }
+
+        [DllImport("ntdll.dll")]
+        private static extern int NtSetSystemInformation(int infoClass, ref FileCacheInfo info, int length);
+        [DllImport("ntdll.dll")]
+        private static extern int NtSetSystemInformation(int infoClass, ref CombineInfo info, int length);
+        [DllImport("ntdll.dll")]
+        private static extern int NtSetSystemInformation(int infoClass, IntPtr info, int length);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr FindFirstVolume(StringBuilder name, int size);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool FindNextVolume(IntPtr search, StringBuilder name, int size);
+        [DllImport("kernel32.dll")]
+        private static extern bool FindVolumeClose(IntPtr search);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern SafeFileHandle CreateFile(string name, uint access, uint share,
+            IntPtr security, uint disposition, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool FlushFileBuffers(SafeFileHandle handle);
+
         private const uint HelperWin32 = 0x504D0000;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -109,9 +147,6 @@ namespace Pel
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool SetSystemFileCacheSize(UIntPtr minimum, UIntPtr maximum, uint flags);
 
         [DllImport("psapi.dll", SetLastError = true)]
         private static extern bool GetPerformanceInfo(out PERFORMANCE_INFORMATION pPerformanceInformation, uint cb);
@@ -233,7 +268,10 @@ namespace Pel
             public bool StandbyCleared;
             public bool WorkingSetsTrimmed;
             public bool FileCacheTrimmed;
-            public bool ModifiedFlushed;
+            public bool VolumesFlushed;
+            public bool RegistryFlushed;
+            public bool CombineRequested;
+            public bool ModifiedFlushed => false;
             public string Status = "skipped";
             public string Message = "";
             public string Operation = "回收 Standby Page List";
@@ -268,6 +306,9 @@ namespace Pel
                     { "standbyCleared", StandbyCleared },
                     { "workingSetsTrimmed", WorkingSetsTrimmed },
                     { "fileCacheTrimmed", FileCacheTrimmed },
+                    { "volumesFlushed", VolumesFlushed },
+                    { "registryFlushed", RegistryFlushed },
+                    { "combineRequested", CombineRequested },
                     { "modifiedFlushed", ModifiedFlushed },
                     { "message", Message ?? "" },
                     { "operation", Operation ?? "" },
@@ -364,8 +405,7 @@ namespace Pel
             Func<bool> isAdministrator, Func<bool, int> launchHelper, Mode mode = Mode.Standby)
         {
             var result = new CleanupResult { Enabled = enabled, Scope = mode };
-            if (result.Deep) result.Operation = (mode == Mode.SystemWide ? "裁剪全系统工作集" : "裁剪桌面应用工作集")
-                + "和系统文件缓存、写回修改页并回收待机缓存";
+            result.Operation = mode == Mode.SystemWide ? "裁剪工作集和文件缓存、回收低优先级待机页、刷新磁盘卷和注册表缓存、请求合并重复内存页" : "回收低优先级待机缓存";
             if (!enabled) return result;
 
             var stopwatch = Stopwatch.StartNew();
@@ -439,37 +479,36 @@ namespace Pel
         {
             uint code = unchecked((uint)exitCode);
             result.Status = "failed";
-            if (!result.Deep && exitCode == HelperSuccess)
+            if (result.Scope == Mode.SystemWide && (exitCode & ~(int)Steps.All) == HelperSystemWide)
+            {
+                var done = (Steps)(exitCode & (int)Steps.All);
+                result.WorkingSetsTrimmed = (done & Steps.WorkingSets) != 0;
+                result.FileCacheTrimmed = (done & Steps.FileCache) != 0;
+                result.StandbyCleared = (done & Steps.LowPriority) != 0;
+                result.VolumesFlushed = (done & Steps.Volumes) != 0;
+                result.RegistryFlushed = (done & Steps.Registry) != 0;
+                result.CombineRequested = (done & Steps.Combine) != 0;
+                if (done != Steps.All)
+                {
+                    var missing = new List<string>();
+                    if (!result.WorkingSetsTrimmed) missing.Add("全系统工作集");
+                    if (!result.FileCacheTrimmed) missing.Add("系统文件缓存");
+                    if (!result.StandbyCleared) missing.Add("低优先级待机缓存");
+                    if (!result.VolumesFlushed) missing.Add("磁盘卷缓存刷新");
+                    if (!result.RegistryFlushed) missing.Add("注册表缓存刷新");
+                    if (!result.CombineRequested) missing.Add("重复内存页合并");
+                    if (done != 0) result.Status = "partial";
+                    result.Message = "未完成：" + string.Join("、", missing);
+                    return;
+                }
+            }
+            if (exitCode == SuccessCode(result.Scope))
             {
                 result.Success = true;
                 result.Status = "success";
                 result.NtStatus = 0;
                 result.StandbyCleared = true;
-                result.Message = "Windows 已完成 Standby 缓存回收";
-            }
-            else if (result.Deep && (exitCode & ~(int)DeepSteps.All) == (result.Scope == Mode.SystemWide ? HelperSystemWide : HelperDeep))
-            {
-                string workingSets = result.Scope == Mode.SystemWide ? "全系统工作集" : "应用工作集";
-                var steps = (DeepSteps)(exitCode & (int)DeepSteps.All);
-                result.WorkingSetsTrimmed = (steps & DeepSteps.WorkingSets) != 0;
-                result.FileCacheTrimmed = (steps & DeepSteps.FileCache) != 0;
-                result.ModifiedFlushed = (steps & DeepSteps.Modified) != 0;
-                result.StandbyCleared = (steps & DeepSteps.Standby) != 0;
-                result.Success = steps == DeepSteps.All;
-                if (result.Success)
-                {
-                    result.Status = "success";
-                    result.NtStatus = 0;
-                    result.Message = "已裁剪" + workingSets + "和系统文件缓存，已请求写回修改页并回收待机缓存";
-                    return;
-                }
-                if (steps != 0) result.Status = "partial";
-                var missing = new List<string>();
-                if (!result.WorkingSetsTrimmed) missing.Add(workingSets);
-                if (!result.FileCacheTrimmed) missing.Add("系统文件缓存");
-                if (!result.ModifiedFlushed) missing.Add("修改页写回");
-                if (!result.StandbyCleared) missing.Add("待机缓存");
-                result.Message = "未完成：" + string.Join("、", missing);
+                result.Message = "Windows 已完成操作：" + result.Operation;
             }
             else if ((code & 0xFFFF0000u) == HelperWin32)
             {
@@ -493,10 +532,10 @@ namespace Pel
             try
             {
                 bool canManageLists = EnablePrivilege("SeProfileSingleProcessPrivilege", out int win32);
-                if (mode == Mode.Standby && !canManageLists)
+                if (!canManageLists)
                     return win32 > 0 && win32 <= ushort.MaxValue ? (int)(HelperWin32 | (uint)win32) : HelperFailed;
-                return ExecuteCleanupCommands(mode, MemoryWorkingSetCleanup.TrimOtherDesktopApps, TrimFileCache,
-                    command => canManageLists ? RunListCommand(command) : StatusPrivilegeNotHeld);
+                return ExecuteCleanupCommands(mode, RunListCommand, TrimFileCache,
+                    FlushVolumeCaches, FlushRegistry, CombinePages);
             }
             catch { return HelperFailed; }
         }
@@ -506,40 +545,95 @@ namespace Pel
             return NtSetSystemInformation(SystemMemoryListInformation, ref command, sizeof(int));
         }
 
+        private static int SuccessCode(Mode mode)
+        {
+            switch (mode)
+            {
+                case Mode.Standby: return HelperSuccess;
+                case Mode.Protected: return HelperDeep;
+                case Mode.SystemWide: return HelperSystemWide | (int)Steps.All;
+                default: throw new ArgumentOutOfRangeException(nameof(mode));
+            }
+        }
+
         private static bool TrimFileCache()
         {
             if (!EnablePrivilege("SeIncreaseQuotaPrivilege", out _)) return false;
-            // SIZE_T(-1) trims the cache once. Zero flags preserve the current hard-limit policy.
-            var flush = UIntPtr.Size == 8 ? new UIntPtr(ulong.MaxValue) : new UIntPtr(uint.MaxValue);
-            return SetSystemFileCacheSize(flush, flush, 0);
+            // SIZE_T(-1) trims once without changing the cache's long-term limits.
+            var trim = UIntPtr.Size == 8 ? new UIntPtr(ulong.MaxValue) : new UIntPtr(uint.MaxValue);
+            var info = new FileCacheInfo { MinimumWorkingSet = trim, MaximumWorkingSet = trim };
+            return NtSetSystemInformation(SystemFileCacheInformationEx, ref info, Marshal.SizeOf<FileCacheInfo>()) >= 0;
         }
 
-        internal static int ExecuteCleanupCommands(Mode mode, Func<bool> trimOtherApps,
-            Func<bool> trimFileCache, Func<int, uint> listCommand)
+        // Only GUID volume paths returned by Windows, never a caller-supplied device or drive letter.
+        internal static bool ForEachVolume(Func<string, bool> flush)
         {
-            if (mode == Mode.Standby)
+            const int ErrorNoMoreFiles = 18;
+            var name = new StringBuilder(1024);
+            var search = FindFirstVolume(name, name.Capacity);
+            if (search == new IntPtr(-1)) return false;
+            try
             {
-                uint status = listCommand(MemoryPurgeStandbyList);
-                return status == 0 ? HelperSuccess : unchecked((int)status);
+                bool any = false, complete = true;
+                do
+                {
+                    string path = name.ToString();
+                    if (!path.StartsWith(@"\\?\Volume{", StringComparison.OrdinalIgnoreCase)
+                        || !path.EndsWith(@"}\", StringComparison.Ordinal)) continue;
+                    any = true;
+                    if (!flush(path.Substring(0, path.Length - 1))) complete = false;
+                } while (FindNextVolume(search, name, name.Capacity));
+                return Marshal.GetLastWin32Error() == ErrorNoMoreFiles && any && complete;
             }
-            if (mode != Mode.Protected && mode != Mode.SystemWide) return HelperFailed;
+            finally { FindVolumeClose(search); }
+        }
 
-            // Each step can fail independently. Purge last so newly reclaimable pages are included.
-            DeepSteps completed = 0;
-            void TryStep(DeepSteps step, Func<bool> run)
+        private static bool FlushVolumeCaches()
+        {
+            const uint WriteDataAndSynchronize = 0x00100002, ShareReadWrite = 3, OpenExisting = 3;
+            return ForEachVolume(path =>
+            {
+                using (var handle = CreateFile(path, WriteDataAndSynchronize, ShareReadWrite,
+                    IntPtr.Zero, OpenExisting, 0, IntPtr.Zero))
+                    return !handle.IsInvalid && FlushFileBuffers(handle);
+            });
+        }
+
+        private static bool FlushRegistry()
+        {
+            return NtSetSystemInformation(SystemRegistryReconciliationInformation, IntPtr.Zero, 0) >= 0;
+        }
+
+        private static bool CombinePages()
+        {
+            var info = new CombineInfo();
+            return NtSetSystemInformation(SystemCombinePhysicalMemoryInformation, ref info, Marshal.SizeOf<CombineInfo>()) >= 0;
+        }
+
+        internal static int ExecuteCleanupCommands(Mode mode, Func<int, uint> listCommand, Func<bool> trimFileCache,
+            Func<bool> flushVolumes, Func<bool> flushRegistry, Func<bool> combinePages)
+        {
+            if (mode != Mode.SystemWide)
+            {
+                int success = SuccessCode(mode);
+                uint status = listCommand(MemoryPurgeLowPriorityStandbyList);
+                return status == 0 ? success : unchecked((int)status);
+            }
+
+            // Never force modified-page writeback or purge the full standby list, even on error.
+            Steps completed = 0;
+            void TryStep(Steps step, Func<bool> run)
             {
                 try { if (run()) completed |= step; }
-                catch { /* Missing API or unsupported operation: report the missing step. */ }
+                catch (EntryPointNotFoundException) { /* Report the unsupported step as missing. */ }
             }
-            // 系统命令不能排除游戏或启动器，只允许用户明确选择的全系统模式使用。
-            if (mode == Mode.SystemWide)
-                TryStep(DeepSteps.WorkingSets, () => listCommand(MemoryEmptyWorkingSets) == 0);
-            else
-                TryStep(DeepSteps.WorkingSets, trimOtherApps);
-            TryStep(DeepSteps.FileCache, trimFileCache);
-            TryStep(DeepSteps.Modified, () => listCommand(MemoryFlushModifiedList) == 0);
-            TryStep(DeepSteps.Standby, () => listCommand(MemoryPurgeStandbyList) == 0);
-            return (mode == Mode.SystemWide ? HelperSystemWide : HelperDeep) | (int)completed;
+            TryStep(Steps.WorkingSets, () => listCommand(MemoryEmptyWorkingSets) == 0);
+            TryStep(Steps.FileCache, trimFileCache);
+            TryStep(Steps.LowPriority, () => listCommand(MemoryPurgeLowPriorityStandbyList) == 0);
+            TryStep(Steps.Volumes, flushVolumes);
+            TryStep(Steps.Registry, flushRegistry);
+            TryStep(Steps.Combine, combinePages);
+            return HelperSystemWide | (int)completed;
         }
 
         private static bool IsAdministrator()

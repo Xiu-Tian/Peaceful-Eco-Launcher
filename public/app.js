@@ -1,7 +1,9 @@
 import { createLoaderManager } from './loader-manager.js';
 import { suppressLauncherShortcuts } from './space-guard.js';
 import { initializeBrowser } from './browser.js';
-import { compactInvite, expandInvite } from './online-invite.js';
+import { normalizeInvite } from './online-invite.js';
+import { setupRoomEnvironment } from './online-environment.js';
+import { createRelayPicker } from './online-relays.js';
 import { createLandlord } from './landlord.js';
 import { contentTranslationEnabled, initLanguage, languageChoices, setLanguage } from './i18n.js';
 suppressLauncherShortcuts(document);
@@ -24,10 +26,10 @@ function revealContent(element, animate = true, direction = 0) {
   }
   if (current?.playState === 'running' || current?.playState === 'paused') return;
   const frames = direction
-    ? [{ opacity: .8, transform: `translateX(${direction * 10}px)` }, { opacity: 1, transform: 'none' }]
+    ? [{ opacity: .8, transform: `translateX(${direction * 6}px)` }, { opacity: 1, transform: 'none' }]
     : [{ opacity: .8 }, { opacity: 1 }];
   const motion = element.animate(frames, {
-    id: 'pel-content', duration: direction ? 240 : 160, easing: 'cubic-bezier(.2,.75,.25,1)',
+    id: 'pel-content', duration: direction ? 196 : 105, easing: 'cubic-bezier(.25,.46,.45,1)',
   });
   contentReveals.set(element, motion);
   motion.onfinish = motion.oncancel = () => {
@@ -1436,7 +1438,7 @@ function closeSecondary(back, finish) {
   secondaryExits.set(back, setTimeout(() => {
     finish();
     cancelSecondaryExit(back);
-  }, 160));
+  }, 140));
 }
 function focusPanelControl(control) {
   if (!control?.isConnected || control.disabled || document.querySelector('dialog[open], #modalback.open')) return;
@@ -1604,22 +1606,16 @@ function spinLibraryRefresh(button) {
   if (document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const icon = button.querySelector('svg');
   if (!icon) return;
-  const angle = parseFloat(getComputedStyle(icon).rotate) || 0;
-  const running = icon.__refreshSpin;
-  running?.cancel();
-  const end = (Math.floor(angle / 360) + (running ? 2 : 1)) * 360;
-  const spin = icon.animate([{ rotate: `${angle}deg` }, { rotate: `${end}deg` }],
-    { duration: 560, easing: 'cubic-bezier(.25,.1,.25,1)' });
+  if (icon.__refreshSpin) return;
+  const spin = icon.animate([{ rotate: '0deg' }, { rotate: '-35deg' }, { rotate: '0deg' }],
+    { duration: 175, easing: 'cubic-bezier(.25,.46,.45,1)' });
   icon.__refreshSpin = spin;
-  spin.onfinish = () => { if (icon.__refreshSpin === spin) icon.__refreshSpin = null; };
+  spin.onfinish = spin.oncancel = () => { if (icon.__refreshSpin === spin) icon.__refreshSpin = null; };
 }
-$('#btnRefresh')?.addEventListener('pointerenter', event => {
-  if (event.pointerType === 'mouse' && !event.currentTarget.disabled) spinLibraryRefresh(event.currentTarget);
-});
 $('#btnRefresh')?.addEventListener('click', async (event) => {
   const button = event.currentTarget;
   if (button.disabled) return;
-  spinLibraryRefresh(button);
+  if (event.detail > 0) spinLibraryRefresh(button);
   button.disabled = true;
   button.classList.add('is-refreshing');
   try {
@@ -1827,12 +1823,38 @@ function syncNavigationLens(tabs, next, animate) {
   if (previous && previous !== next && previous.classList.contains('instance-tab')) {
     previous.getAnimations().find(a => a.transitionProperty === 'color')?.finish();
   }
+  playNavigationLens(next, start);
+}
+
+function playNavigationLens(next, start) {
   if (!start) return;
   next.animate([
     { transform: `translateX(${start.x}px) scale(${start.width},${start.height})` },
-    { transform: `translateX(${start.x * .38}px) scale(1.10,.96)`, offset: .62 },
     { transform: 'none' },
-  ], { id:'nav-lens', pseudoElement:'::before', duration:260, easing:'cubic-bezier(.22,.78,.28,1)' });
+  ], { id:'nav-lens', pseudoElement:'::before', duration:175, easing:'cubic-bezier(.25,.46,.45,1)' });
+}
+
+// Leave selection, focus and persistence to the original control. Radios have
+// already changed by the time click is dispatched, so sample them on press.
+for (const rail of $$('[data-segment-lens]')) {
+  const radio = rail.dataset.segmentLens === 'radio';
+  const active = radio ? 'label:has(> input:checked)' : 'button:is(.active,[aria-selected="true"],[aria-pressed="true"])';
+  let previous, start;
+  function sample(event) {
+    previous = start = null;
+    if (document.documentElement.dataset.themeStyle !== 'liquid' || rail.hasAttribute('data-lens-drag')) return;
+    const next = event.target.closest(radio ? 'label' : 'button');
+    previous = rail.querySelector(active);
+    start = navigationLensStart(previous, next);
+  }
+  rail.addEventListener(radio ? 'pointerdown' : 'click', sample, true);
+  rail.addEventListener('click', event => {
+    const next = event.target.closest(radio ? 'label' : 'button');
+    if (!event.detail || !start || rail.hasAttribute('data-lens-drag') || !next) return;
+    previous.getAnimations({subtree:true}).find(a => a.id === 'nav-lens')?.cancel();
+    playNavigationLens(next, start);
+    start = null;
+  });
 }
 
 function syncTopNavigation() {
@@ -1988,11 +2010,18 @@ $('.profile')?.addEventListener('keydown', (event) => {
   }
 });
 
+const relayPicker = createRelayPicker({ showToast, showConfirm });
+enhanceSelect($('#onlineRelay'));
+
+const updateRoomEnvironment = setupRoomEnvironment({ api, esc, showConfirm, showToast, enhanceSelect,
+  showTask: () => { setView('tasks'); pollTask(); } });
+
 function paintOnlineStatus(snapshot) {
   const setText = (element, text) => {
     if (element && element.textContent !== text) element.textContent = text;
   };
   state.online = snapshot || null;
+  updateRoomEnvironment(snapshot);
   const connectionInfo = $('#onlineConnectionInfo');
   if (connectionInfo) {
     connectionInfo.hidden = !snapshot?.running;
@@ -2004,9 +2033,22 @@ function paintOnlineStatus(snapshot) {
     const players = Array.isArray(snapshot?.members) ? snapshot.members : (Array.isArray(snapshot?.players) ? snapshot.players : []);
     $('#onlinePlayersCount').textContent = snapshot?.playersError ? '暂不可用' : players.length + ' 台';
     const connectionLabels = { local: '本机', p2p: '直接连接', relay: '中转连接', unknown: '状态未知' };
-    const memberHtml = players.map(player => '<div class="online-player" role="listitem"><span class="online-player-dot' + (player.connectionMode === 'unknown' ? ' is-unknown' : '') + '" aria-hidden="true"></span><b>' + esc(player.hostname) + '</b>' + (player.isSelf ? '<em>本机</em>' : '') + (player.isHost ? '<em>房主</em>' : '') + '<span class="online-player-connection">' + esc(connectionLabels[player.connectionMode] || '状态未知') + '</span></div>').join('');
+    const memberHtml = players.map(player => '<div class="online-player" role="listitem">'
+      + '<span class="online-player-dot' + (player.connectionMode === 'unknown' ? ' is-unknown' : '') + '" aria-hidden="true"></span>'
+      + '<b>' + esc(player.hostname) + '</b>' + (player.isSelf ? '<em>本机</em>' : '') + (player.isHost ? '<em>房主</em>' : '')
+      + (player.isSelf ? '' : '<span class="online-player-link"><span class="online-player-connection">'
+        + esc(connectionLabels[player.connectionMode] || '状态未知') + '</span>'
+        + '<span class="online-player-latency" translate="no"></span></span>') + '</div>').join('');
     const memberList = $('#onlinePlayersList');
     if (memberList.__memberHtml !== memberHtml) { memberList.innerHTML = memberHtml; memberList.__memberHtml = memberHtml; }
+    // A changing latency should not rebuild the rows or clear selected hostnames.
+    players.forEach((player, i) => {
+      if (player.isSelf) return;
+      const ms = player.latencyMs;
+      const text = Number.isFinite(ms) && ms > 0
+        ? (player.connectionMode === 'relay' ? '≈' : '') + ms + ' ms' : '—';
+      setText(memberList.children[i].querySelector('.online-player-latency'), text);
+    });
     setText($('#onlinePlayersMessage'), snapshot?.playersError || (players.length ? '' : '等待好友加入房间…'));
   }
   const active = snapshot?.running === true;
@@ -2047,12 +2089,7 @@ function paintOnlineStatus(snapshot) {
   const hostResult = $('#onlineHostResult');
   if (hostResult) hostResult.hidden = !(active && role === 'host' && snapshot?.invite);
   const inviteCode = $('#onlineInviteCode');
-  const original = active && role === 'host' ? (snapshot.invite || '') : '';
-  const compact = compactInvite(original);
-  const legacy = $('#onlineInviteLegacy');
-  if (!original) legacy.checked = false;
-  legacy.parentElement.hidden = compact === original;
-  const inviteValue = legacy.checked ? original : compact;
+  const inviteValue = active && role === 'host' ? (snapshot.invite || '') : '';
   if (inviteCode && inviteCode.value !== inviteValue) {
     inviteCode.value = inviteValue;
     setText($('#onlineInviteCopy'), '复制邀请码');
@@ -2068,6 +2105,7 @@ function updateOnlineControls() {
   const moduleMissing = state.online?.moduleInstalled === false;
   const locked = state.onlineBusy || state.onlineLoading || state.online?.running === true || moduleMissing;
   const inputLocked = state.onlineBusy || state.online?.running === true;
+  relayPicker.update(state.online, state.onlineBusy);
   ['onlineMinecraftPort', 'onlineInviteInput', 'onlineHostStart', 'onlineJoinStart']
     .forEach((id) => {
       const element = $('#' + id);
@@ -2096,7 +2134,6 @@ function updateOnlineControls() {
   $('#onlineHandoffRequest').disabled = state.onlineBusy || state.onlineLoading || !$('#onlineHandoffMember').value;
   const inviteCopy = $('#onlineInviteCopy');
   if (inviteCopy) inviteCopy.disabled = onlineInviteCopyPending || state.onlineBusy || !state.online?.invite;
-  $('#onlineInviteLegacy').disabled = onlineInviteCopyPending || state.onlineBusy;
   const addressCopy = $('#onlineAddressCopy');
   if (addressCopy) addressCopy.disabled = state.onlineBusy || !state.online?.serverAddress;
 }
@@ -2188,7 +2225,7 @@ if (onlineGuide) {
     const anim = body.animate([
       { height: from + 'px', opacity: full ? from / full : 0 },
       { height: (targetOpen ? full : 0) + 'px', opacity: targetOpen ? 1 : 0 }
-    ], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    ], { duration: 175, easing: 'cubic-bezier(.25,.46,.45,1)' });
     motion = anim;
     anim.finished.then(() => {
       if (motion !== anim) return;
@@ -2270,15 +2307,55 @@ $('#browserImportModule')?.addEventListener('click', importMultiplayerModule);
 $('#onlineHostStart')?.addEventListener('click', () => {
   const port = Number($('#onlineMinecraftPort')?.value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) return showToast('请填写游戏显示的端口号，范围是 1 到 65535');
-  void runOnlineAction('host', { minecraftPort: port }, '正在创建联机房间…');
+  startRoomAction('host', { minecraftPort: port, relay: relayPicker.value() }, '正在创建联机房间…');
 });
-$('#onlineInviteLegacy')?.addEventListener('change', () => paintOnlineStatus(state.online));
 $('#onlineJoinStart')?.addEventListener('click', () => {
-  const invite = expandInvite($('#onlineInviteInput')?.value || '');
+  const invite = normalizeInvite($('#onlineInviteInput')?.value || '');
   if (invite === null) return showToast('邀请码有误，请重新复制房主发来的完整邀请码');
   if (!invite) return showToast('请先粘贴房主分享的邀请码');
-  void runOnlineAction('join', { invite }, '正在加入联机房间…');
+  startRoomAction('join', { invite }, '正在加入联机房间…');
 });
+
+function startRoomAction(action, body, progressText) {
+  const account = state.currentAccount;
+  if (account?.kind !== 'offline') return void runOnlineAction(action, body, progressText);
+  const dialog = $('#offlineRoomDialog');
+  if (dialog.open || state.onlineBusy || state.onlineLoading || state.online?.running) return;
+  const host = action === 'host';
+  $('#offlineRoomAccount').textContent = account.name || account.id;
+  $('#offlineRoomTitle').textContent = host ? '创建房间前，请先安装联机模组' : '加入前，请确认房主已安装联机模组';
+  $('#offlineRoomHint').textContent = host
+    ? '在开房用的游戏实例中安装下方任一兼容模组。重启游戏后，在「对局域网开放」中关闭正版验证，如有 UUID 修复选项，请一并开启。'
+    : '请让房主安装下方任一兼容模组，并在「对局域网开放」中关闭正版验证。你作为加入方，无需为此额外安装联机模组。';
+  const proceed = $('#offlineRoomContinue');
+  proceed.textContent = host ? '已安装，继续创建' : '已确认，继续加入';
+  const mods = $('#offlineRoomMods');
+  // Reuse the online page's version guidance and resource handlers.
+  mods.replaceChildren();
+  for (const source of document.querySelectorAll('.online-offline-note [data-online-mod]')) {
+    const button = source.cloneNode(true);
+    button.removeAttribute('data-online-mod');
+    button.onclick = () => closeSecondary(dialog, () => {
+      dialog.close();
+      source.click();
+    });
+    mods.append(button);
+  }
+  $('#offlineRoomCancel').onclick = $('#offlineRoomClose').onclick = () => closeNativeSecondary(dialog);
+  proceed.onclick = () => {
+    if (!dialog.open || dialog.inert) return;
+    closeNativeSecondary(dialog);
+    if (state.currentAccount?.id !== account.id || state.currentAccount?.kind !== 'offline'
+        || state.online?.running || state.online?.moduleInstalled === false) return;
+    void runOnlineAction(action, body, progressText);
+  };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    proceed.onclick = null;
+    mods.replaceChildren();
+  };
+  dialog.showModal();
+}
 // Keep the native dialog and its backdrop mounted while choosing a successor.
 function setHandoffStep(choosing) {
   $('#onlineHandoffTitle').textContent = choosing ? '转移房主' : '结束联机';
@@ -2365,7 +2442,7 @@ async function copyOnlineInvite() {
   if (onlineInviteCopyPending) return;
   const field = $('#onlineInviteCode');
   const button = $('#onlineInviteCopy');
-  const invite = field?.value?.trim() || state.online?.invite || '';
+  const invite = field?.value?.trim() || '';
   if (!invite) return showToast('请先创建房间，生成邀请码');
   const isCurrent = () => state.view === 'online' && field?.value?.trim() === invite;
   clearTimeout(onlineInviteCopyTimer);
@@ -2401,13 +2478,13 @@ $('#onlineDoctor')?.addEventListener('click', async () => {
   state.onlineBusy = true;
   const message = $('#onlineStatusMessage');
   const title = $('#onlineStatusTitle');
-  if (title) title.textContent = '正在检测公共中转…';
+  if (title) title.textContent = '正在检测中转节点…';
   if (message) message.textContent = '正在检查联机模块能否连上中转服务器。';
   updateOnlineControls();
   try {
-    const result = await api('/api/multiplayer/doctor');
-    if (message) message.textContent = result.message || '检测完成';
-    if (title) title.textContent = result.relayReachable ? '中转服务器可用' : '暂时连不上中转服务器';
+    const result = await api('/api/multiplayer/doctor', { relay: relayPicker.value() });
+    if (message) message.textContent = [result.relay, result.relayReachable ? result.latencyMs + ' ms' : '', result.message].filter(Boolean).join(' · ');
+    if (title) title.textContent = result.relayReachable ? '中转 TCP 端口可达' : '暂时连不上中转服务器';
     showToast(result.message || '检测完成');
   } catch (error) {
     if (title) title.textContent = '中转检测失败';
@@ -2446,13 +2523,14 @@ function installedList() {
   const installed = state.boot?.installed ?? [];
   const instances = state.boot?.instances ?? [];
   if (!instances.length) return installed;
-  const sameRoot = (a, b) => normalizedGameDir(a?.gameDir) === normalizedGameDir(b?.gameDir);
   const sameId = (a, b) => String(a || '').toLocaleLowerCase() === String(b || '').toLocaleLowerCase();
   const keyOf = (item, id = item?.id) => `${normalizedGameDir(item?.gameDir)}|${String(id || '').toLocaleLowerCase()}`;
 
   // A matching Minecraft base is still a distinct library entry when it is itself
   // installed/registered as a playable version (most notably a vanilla instance).
-  const independentVersionIds = new Set(instances.filter(i => i?.id).map(i => keyOf(i)));
+  const installedByKey = indexLibraryVersions(installed, keyOf);
+  const instancesByKey = indexLibraryVersions(instances, keyOf);
+  const independentVersionIds = new Set(instancesByKey.keys());
   for (const version of installed) {
     if (version?.id && String(version.type || '').toLocaleLowerCase() === 'instance')
       independentVersionIds.add(keyOf(version));
@@ -2471,18 +2549,29 @@ function installedList() {
   const hiddenBaseIds = new Set();
   for (const inst of instances) {
     if (!inst?.id || !inst.mc) continue;
-    const base = installed.find((v) => sameId(v.id, inst.mc) && !sameId(v.id, inst.id) && sameRoot(v, inst));
-    if (base && !isIndependent(base)) hiddenBaseIds.add(keyOf(base));
+    if (!sameId(inst.id, inst.mc)) hiddenBaseIds.add(keyOf(inst, inst.mc));
   }
   // 后端已按 PEL 实例归属折叠中间层，外部继承关系不代表父项应隐藏。
   return installed
     .filter((v) => isIndependent(v) || !hiddenBaseIds.has(keyOf(v)))
     .map((v) => {
-      const inst = instances.find((x) => sameId(x.id, v.id) && sameRoot(x, v));
+      const inst = instancesByKey.get(keyOf(v));
       if (!inst) return v;
-      const base = installed.find((x) => sameId(x.id, inst.mc) && sameRoot(x, inst));
+      const base = installedByKey.get(keyOf(inst, inst.mc || ''));
       return base?.note && !v.note ? { ...v, note: base.note } : v;
     });
+}
+
+// Per-render indexes only: root scans and edits may mutate the boot snapshot.
+// Preserve Array.find's first-match behavior for duplicate records.
+function indexLibraryVersions(records, keyOf) {
+  const index = new Map();
+  for (const record of records) {
+    if (!record?.id) continue;
+    const key = keyOf(record);
+    if (!index.has(key)) index.set(key, record);
+  }
+  return index;
 }
 
 function instanceLoaderLabel(inst) {
@@ -2570,6 +2659,10 @@ function displayVersionIdentity(version) {
   const sameRoot = v => normalizedGameDir(v?.gameDir) === normalizedGameDir(version?.gameDir);
   const listed = (state.boot?.installed ?? []).find(v => v.id === version?.id && sameRoot(v));
   const saved = (state.boot?.instances ?? []).find(v => v.id === version?.id && sameRoot(v));
+  return mergeVersionIdentity(version, listed, saved);
+}
+
+function mergeVersionIdentity(version, listed, saved) {
   return { ...saved, mc: version?.mc ?? listed?.mc ?? saved?.mc ?? '',
     loader: version?.loader || listed?.loader || saved?.loader || 'unknown',
     loaderVersion: version?.loaderVersion ?? listed?.loaderVersion ?? saved?.loaderVersion ?? '' };
@@ -2580,7 +2673,7 @@ const libraryCoverCheckedAt = new Map();
 let libraryCoverRequest = null;
 const libraryCoverScopes = new Set();
 
-const libraryGrassBlock = '<svg class="grass-block-icon" viewBox="0 0 32 32" aria-hidden="true"><path fill="#58B957" d="M16 2 30 9 16 16 2 9z"/><path fill="#43A844" d="m16 2 14 7-5 2.5-4-2-4 2-5-2.5 3-2-4-2z"/><path fill="#956039" d="M2 9 16 16v14L2 23z"/><path fill="#79502F" d="m16 16 14-7v14l-14 7z"/><path fill="#75C84D" d="m2 9 3 1.5 2-1 3 1.5 2-1 4 2v3L2 9z"/><path fill="#5CAF3E" d="m16 12 4-2 3 1.5 2-1L30 9 16 16z"/><path fill="#A87445" d="m4 15 3 1.5v3L4 18zM10 19l4 2v3l-4-2zM19 19l4-1.5v3L19 23zM25 14l3-1.5v3L25 17z"/></svg>';
+const libraryGrassBlock = '<span class="grass-block-icon" aria-hidden="true"></span>';
 
 function libraryCoverImage(url) {
   const source = state.releaseImageCache.get(url) || RELEASE_IMAGE_PLACEHOLDER;
@@ -2633,8 +2726,8 @@ function hydrateLibraryCovers(list, versions) {
     });
 }
 
-function libraryVersionCover(version) {
-  const mc = displayVersionIdentity(version).mc || '';
+function libraryVersionCover(version, identity = displayVersionIdentity(version)) {
+  const mc = identity.mc || '';
   const url = version.note?.image || libraryCoverUrls.get(mc);
   if (url) return libraryCoverImage(url);
   const match = /^1\.(\d+)(?:\.|$)/.exec(mc);
@@ -2647,21 +2740,19 @@ function runningGameFor(id, gameDir) {
   return state.running.find(game => game.version === id && normalizedGameDir(game.gameDir) === root);
 }
 
-function renderLibraryItem(v, identity = displayVersionIdentity(v)) {
-  const inst = (state.boot?.instances ?? []).find((x) => x.id === v.id
-    && normalizedGameDir(x.gameDir) === normalizedGameDir(v.gameDir));
+function renderLibraryItem(v, identity = displayVersionIdentity(v), inst = null) {
   const displayName = inst ? instanceDisplayName(inst) : v.id;
   const subLine = instanceLoaderLabel(identity) + ' · ' + (identity.mc || '未知版本');
   const logo = inst?.modpackIconUrl;
   const cover = /^https:\/\//i.test(logo || '')
     ? `<span class="lib-cover">${libraryGrassBlock}<img data-pack-logo data-library-cover-image="1" src="${esc(logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`
-    : libraryVersionCover(v);
+    : libraryVersionCover(v, identity);
   const active = state.view === 'library' && v.id === state.selected
     && normalizedGameDir(v.gameDir) === normalizedGameDir(state.selectedGameDir) ? 'active' : '';
   const running = Boolean(runningGameFor(v.id, v.gameDir));
   const broken = v.playable === false;
   const stateCls = broken ? 'incomplete' : '';
-  return `<button class="library-item ${active} ${stateCls} ${running ? 'running' : 'unplayed'}" data-id="${esc(v.id)}" data-game-dir="${esc(v.gameDir || '')}" data-key="${esc(v.key || `${normalizedGameDir(v.gameDir)}|${v.id}`)}" data-folder-id="${esc(v.folderId || 'pel')}" draggable="true" title="所属目录：${esc(v.gameDir || '未知')} · 拖动排序或放入文件夹，右键分组">
+  return `<button class="library-item ${active} ${stateCls} ${running ? 'running' : 'unplayed'}" data-id="${esc(v.id)}" data-game-dir="${esc(v.gameDir || '')}" data-key="${esc(v.key || `${normalizedGameDir(v.gameDir)}|${v.id}`)}" data-folder-id="${esc(v.folderId || 'pel')}" aria-haspopup="menu" draggable="true" title="所属目录：${esc(v.gameDir || '未知')} · 拖动排序或放入文件夹，右键分组">
     ${cover}
     <span><b>${esc(displayName)}</b>
     <small>${esc(subLine)}${broken ? ' · <span class="lib-warn">核心待补全</span>' : ''}</small></span>
@@ -2768,7 +2859,7 @@ function bedrockLibraryCover(entry) {
 function renderBedrockLibraryItem(entry) {
   const active = state.view === 'library' && state.selected === BEDROCK_SELECTION_ID ? 'active' : '';
   const version = entry.id || entry.installed;
-  return `<button class="library-item ${active}" type="button" data-bedrock-item="1" draggable="true" title="Minecraft 基岩版 · 拖入文件夹或右键分组">
+  return `<button class="library-item ${active}" type="button" data-bedrock-item="1" aria-haspopup="menu" draggable="true" title="Minecraft 基岩版 · 拖入文件夹或右键分组">
     ${bedrockLibraryCover(entry)}
     <span><b>Minecraft 基岩版</b><small>基岩版 · ${esc(version)}</small></span>
   </button>`;
@@ -2889,10 +2980,61 @@ function updateLibraryMember(id, gameDir, nextId, nextDir) {
   })));
 }
 
+function launcherMotionEnabled() {
+  const root = document.documentElement;
+  return !window.__reduceMotion && !root.classList.contains('reduce-motion')
+    && root.dataset.pelWindowResizing !== 'true' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Only user edits animate. Snapshot visible positions before replacing the list,
+// including any unfinished translations, so a second edit starts where we are.
+function renderLibraryEdit() {
+  const list = $('#libraryList');
+  const scroll = list.scrollTop;
+  const animate = launcherMotionEnabled() && list.clientHeight > 0;
+  function positions() {
+    const bounds = list.getBoundingClientRect();
+    const rows = new Map();
+    for (const group of $$('[data-library-group]', list)) {
+      const rect = group.getBoundingClientRect();
+      if (rect.bottom < bounds.top || rect.top > bounds.bottom) continue;
+      const key = 'group:' + group.dataset.libraryGroup;
+      rows.set(key, { element:group, top:rect.top });
+      if (group.classList.contains('is-collapsed')) continue;
+      for (const item of $$('.library-item', group)) {
+        const box = item.getBoundingClientRect();
+        if (box.top > bounds.bottom) break;
+        if (box.bottom < bounds.top) continue;
+        const id = item.dataset.bedrockItem ? BEDROCK_SELECTION_ID : libraryMemberKey(item.dataset.id, item.dataset.gameDir);
+        rows.set('item:' + id, { element:item, top:box.top - rect.top, parent:key });
+      }
+    }
+    return rows;
+  }
+  const before = animate && positions();
+  renderLibrary();
+  list.scrollTop = scroll;
+  if (!before) return;
+  const after = positions();
+  for (const [key, row] of after) {
+    const old = before.get(key);
+    if (row.parent && !before.has(row.parent)) continue;
+    if (!old || old.parent !== row.parent || Math.abs(old.top - row.top) > 96) {
+      revealContent(row.element);
+      continue;
+    }
+    // Keep hit targets under the pointer even during rapid right-clicks.
+    const dy = Math.max(-8, Math.min(8, old.top - row.top));
+    if (Math.abs(dy) < .5) continue;
+    row.element.animate([{ translate:'0 ' + dy + 'px' }, { translate:'0 0' }],
+      { id:'pel-library-move', duration:175, easing:'cubic-bezier(.25,.46,.45,1)' });
+  }
+}
+
 function revealLibraryFolder(folderId, focusPin = false) {
   // 置顶不改变匹配关系，保留用户当前的搜索结果和按钮焦点。
   if (!focusPin) state.search = $('#libSearch').value = '';
-  renderLibrary();
+  renderLibraryEdit();
   const group = $$('[data-library-group]', $('#libraryList')).find(el => el.dataset.libraryGroup === folderId);
   const target = group?.querySelector(focusPin ? '[data-folder-pin]' : '.library-group-toggle');
   target?.scrollIntoView({ block: 'nearest' });
@@ -2910,7 +3052,7 @@ function moveLibraryMember(key, folderId, sibling, after) {
   });
   if (!saveLibraryCollections(updated)) return;
   if (collapsedLibraryGroups.delete(folderId)) saveCollapsedLibraryGroups();
-  renderLibrary();
+  renderLibraryEdit();
   if (!sibling) showToast(folderId ? '已移入「' + updated.find(folder => folder.id === folderId).name + '」' : '已移回默认版本分组');
 }
 
@@ -2966,9 +3108,31 @@ function libraryFolderIcon(icon) {
   return `<svg class="library-folder-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[icon]}"/></svg>`;
 }
 
+// Transient menus are removed from the DOM, unlike persistent [hidden] menus.
+// Retire their hit targets immediately and keep at most one painted exit.
+let exitingMenu = null;
+function dismissTransientMenu(menu) {
+  exitingMenu?.remove();
+  exitingMenu = null;
+  if (!menu || !launcherMotionEnabled()) return menu?.remove();
+  menu.inert = true;
+  menu.style.pointerEvents = 'none';
+  exitingMenu = menu;
+  const style = getComputedStyle(menu);
+  const start = { opacity:style.opacity, transform:style.transform };
+  menu.style.animation = 'none';
+  const fade = menu.animate([start, { opacity:0, transform:'scale(.985)' }],
+    { id:'pel-menu-out', duration:140, easing:'ease-out', fill:'forwards' });
+  fade.onfinish = fade.oncancel = () => {
+    menu.remove();
+    if (exitingMenu === menu) exitingMenu = null;
+  };
+}
+
 let closeLibraryMenu = null;
 function openLibraryMenu(anchor, actions, heading = '') {
   closeLibraryMenu?.();
+  dismissTransientMenu(null);
   const menu = document.createElement('div');
   menu.className = 'library-action-menu';
   menu.setAttribute('role', 'menu');
@@ -2977,9 +3141,9 @@ function openLibraryMenu(anchor, actions, heading = '') {
   const controller = new AbortController();
   const close = () => {
     controller.abort();
-    menu.remove();
     anchor.setAttribute('aria-expanded', 'false');
     closeLibraryMenu = null;
+    dismissTransientMenu(menu);
   };
   closeLibraryMenu = close;
   for (const [icon, label, run] of actions) {
@@ -3044,14 +3208,14 @@ function openLibraryFolderMenu(button, folder) {
         if (!saveLibraryCollections(libraryCollections.filter(item => item.id !== folder.id))) return;
         saveLibraryGroupOrder(libraryGroupOrder.filter(key => key !== folder.id));
         if (collapsedLibraryGroups.delete(folder.id)) saveCollapsedLibraryGroups();
-        renderLibrary();
+        renderLibraryEdit();
       })],
   ]);
 }
 
 $('#btnNewLibraryFolder').addEventListener('click', () => editLibraryFolder());
 
-function renderLibrary() {
+function renderLibrary({ sidebarOnly = false } = {}) {
   closeLibraryMenu?.();
   const list = $('#libraryList');
   list.classList.remove('is-dragging-member', 'drop-inside');
@@ -3075,24 +3239,31 @@ function renderLibrary() {
     orderedFolderItems(items, folder.id, folders, gameDir)));
   const bedrockEntry = bedrockLibraryEntry(folderMatches(BEDROCK_SELECTION_ID) ? '' : q);
   // 保留默认版本组的排序；自建文件夹内允许不同版本、目录及基岩版混排。
-  const rows = new Map(), defaultGroups = new Map(), allGroups = new Set();
+  const rowMarkup = new Map(), memberHomes = new Map(), defaultGroups = new Map(), allGroups = new Set();
   const addRow = (key, defaultGroup, html) => {
-    if (rows.has(key)) return;
+    if (rowMarkup.has(key)) return;
     if (!memberGroups.has(key) && !defaultGroups.has(defaultGroup)) defaultGroups.set(defaultGroup, []);
     if (!html) return;
-    rows.set(key, { html, defaultGroup });
+    rowMarkup.set(key, html);
+    if (memberGroups.has(key)) memberHomes.set(key, defaultGroup);
     if (!memberGroups.has(key)) defaultGroups.get(defaultGroup).push(key);
   };
+  // Display identities are case-sensitive, unlike the dependency filter.
+  const displayKey = item => normalizedGameDir(item.gameDir) + '|' + item.id;
+  const listedById = indexLibraryVersions(state.boot?.installed ?? [], displayKey);
+  const savedById = indexLibraryVersions(state.boot?.instances ?? [], displayKey);
   for (const item of orderedItems) {
     const key = libraryMemberKey(item.id, item.gameDir);
-    const identity = displayVersionIdentity(item);
+    const id = displayKey(item);
+    const saved = savedById.get(id);
+    const identity = mergeVersionIdentity(item, listedById.get(id), saved);
     const group = libraryMinecraftGroup(item, identity);
     allGroups.add(group);
     const matches = !q || folderMatches(key) || [
       item.id, item.name, identity.name, identity.Name, item.note?.title, item.gameDir,
       'Minecraft ' + group, identity.loader, identity.loaderVersion, instanceLoaderLabel(identity),
     ].some(value => String(value ?? '').toLowerCase().includes(q));
-    addRow(key, group, matches ? renderLibraryItem(item, identity) : null);
+    addRow(key, group, matches ? renderLibraryItem(item, identity, saved) : null);
   }
   if (bedrockLibraryEntry()) addRow(BEDROCK_SELECTION_ID, BEDROCK_LIBRARY_GROUP_ID,
     bedrockEntry ? renderBedrockLibraryItem(bedrockEntry) : null);
@@ -3104,7 +3275,7 @@ function renderLibrary() {
   ])].sort((a, b) => Number(pinned(b)) - Number(pinned(a)));
   const libraryHtml = groupOrder.map((key, index) => {
     const folder = collections.get(key);
-    const members = folder ? folder.members.filter(member => rows.has(member)) : defaultGroups.get(key);
+    const members = folder ? folder.members.filter(member => rowMarkup.has(member)) : defaultGroups.get(key);
     if (!members?.length && (!folder || !folder.name.toLowerCase().includes(q))) return '';
     const bedrock = key === BEDROCK_LIBRARY_GROUP_ID;
     const name = esc(folder?.name || (bedrock ? 'Minecraft 基岩版' : 'Minecraft ' + key));
@@ -3118,11 +3289,9 @@ function renderLibrary() {
         <strong>${name}</strong>${folder ? '' : `<small title="${members.length} 个实例">${members.length}<span> 个实例</span></small>`}
       </button>`;
     const content = members.map(member => {
-      const row = rows.get(member).html;
+      const row = rowMarkup.get(member);
       if (!folder) return row;
-      return `<div class="library-folder-member">${row}
-        <button type="button" class="lib-refresh" data-library-ungroup="${esc(member)}" title="移出文件夹" aria-label="移出文件夹">${libraryFolderIcon('out')}</button>
-      </div>`;
+      return `<div class="library-folder-member">${row}</div>`;
     }).join('');
     return `<section class="library-version-group${bedrock ? ' library-bedrock-group' : ''}${collapsed ? ' is-collapsed' : ''}" data-library-group="${esc(key)}">
       ${folder ? `<div class="library-folder-head">${toggle}
@@ -3143,9 +3312,6 @@ function renderLibrary() {
   });
   $$('[data-folder-menu]', list).forEach(button => {
     button.onclick = () => openLibraryFolderMenu(button, collections.get(button.dataset.folderMenu));
-  });
-  $$('[data-library-ungroup]', list).forEach(button => {
-    button.onclick = () => moveLibraryMember(button.dataset.libraryUngroup, null);
   });
   observeReleaseImages(list);
   hydrateLibraryCovers(list, $$('[data-library-cover-version]', list).map(cover => cover.dataset.libraryCoverVersion));
@@ -3171,11 +3337,9 @@ function renderLibrary() {
     saveCollapsedLibraryGroups();
   }));
 
-  // 侧栏在任何页面都可见，点实例要回到主页面再选中（之前只选中、不切页）
-  renderHomeMode();
-  $$('[data-bedrock-item]', list).forEach(button => button.addEventListener('click', event => selectBedrockInstance(event.detail > 0)));
+  // Filtering the sidebar does not change recent games or the active detail.
+  if (!sidebarOnly) renderHomeMode(items);
 
-  const libItems = $$('.library-item[data-id]', list);
   const groups = $$('.library-version-group', list);
   const memberKey = button => button.dataset.bedrockItem ? BEDROCK_SELECTION_ID
     : libraryMemberKey(button.dataset.id, button.dataset.gameDir);
@@ -3222,7 +3386,7 @@ function renderLibrary() {
       return { target: target || group, folderId: dest, inside: !target };
     }
     if (collections.has(drag.group)) {
-      const home = rows.get(memberKey(drag.element)).defaultGroup;
+      const home = memberHomes.get(memberKey(drag.element));
       if (dest === home) return { target: group, folderId: null, inside: true };
       return { target: group, error: '右键实例选择「移出文件夹」，即可回到原版本分组。' };
     }
@@ -3234,11 +3398,11 @@ function renderLibrary() {
     }
     return { target };
   };
-  groups.forEach(group => {
-    const header = group.querySelector('.library-group-toggle');
-    header.addEventListener('dragstart', event => startDrag(header, 'group', event));
-    header.addEventListener('dragend', endDrag);
-  });
+  list.ondragstart = event => {
+    const button = event.target.closest('.library-item, .library-group-toggle');
+    if (button) startDrag(button, button.matches('.library-item') ? 'instance' : 'group', event);
+  };
+  list.ondragend = endDrag;
   // 列表节点在刷新时复用，替换处理器，避免反复渲染后重复处理一次投放。
   // 快速拖到列表底部时，松开前可能只收到 dragenter，还来不及触发 dragover。
   list.ondragenter = list.ondragover = event => {
@@ -3282,9 +3446,7 @@ function renderLibrary() {
       const index = order.indexOf(destination) + Number(below);
       order.splice(index, 0, source.group);
       saveLibraryGroupOrder(order);
-      const scrollTop = list.scrollTop;
-      renderLibrary();
-      list.scrollTop = scrollTop;
+      renderLibraryEdit();
       return;
     }
     const button = drop.target;
@@ -3298,25 +3460,26 @@ function renderLibrary() {
     order.splice(index + Number(below), 0, id);
     await moveLibraryVersion(id, folderId, order, gameDir);
   };
-  $$('.library-item', list).forEach(button => {
-    button.addEventListener('dragstart', event => startDrag(button, 'instance', event));
-    button.addEventListener('dragend', endDrag);
-    button.setAttribute('aria-haspopup', 'menu');
-    button.addEventListener('contextmenu', event => {
-      event.preventDefault();
-      const key = memberKey(button);
-      const current = memberGroups.get(key);
-      const actions = [['add', '新建文件夹', () => editLibraryFolder(null, key)]];
-      if (current) actions.push(['out', '移出文件夹', () => moveLibraryMember(key, null)]);
-      for (const id of groupOrder) {
-        const folder = collections.get(id);
-        if (folder) actions.push(id === current ? ['check', folder.name, null]
-          : ['folder', folder.name, () => moveLibraryMember(key, id)]);
-      }
-      openLibraryMenu(button, actions, '移至文件夹');
-    });
-  });
-  libItems.forEach(button => button.addEventListener('click', event => openLibraryInstance(button, event.detail > 0)));
+  list.oncontextmenu = event => {
+    const button = event.target.closest('.library-item');
+    if (!button) return;
+    event.preventDefault();
+    const key = memberKey(button);
+    const current = memberGroups.get(key);
+    const actions = [['add', '新建文件夹', () => editLibraryFolder(null, key)]];
+    if (current) actions.push(['out', '移出文件夹', () => moveLibraryMember(key, null)]);
+    for (const id of groupOrder) {
+      const folder = collections.get(id);
+      if (folder) actions.push(id === current ? ['check', folder.name, null]
+        : ['folder', folder.name, () => moveLibraryMember(key, id)]);
+    }
+    openLibraryMenu(button, actions, '移至文件夹');
+  };
+  list.onclick = event => {
+    const button = event.target.closest('.library-item');
+    if (button?.dataset.bedrockItem) selectBedrockInstance(event.detail > 0);
+    else if (button?.hasAttribute('data-id')) openLibraryInstance(button, event.detail > 0);
+  };
 }
 
 // 首页和侧栏共用同一条选择路径，保留原始点击来源，不用 .click() 模拟键盘激活。
@@ -3356,7 +3519,7 @@ function openLibraryInstance(button, animate) {
 
 $('#libSearch').addEventListener('input', (e) => {
   state.search = e.target.value;
-  renderLibrary();
+  renderLibrary({ sidebarOnly: true });
 });
 
 /* ============ 选中版本 ============ */
@@ -3379,7 +3542,7 @@ async function loadCatalog() {
 }
 
 /** 主页两种形态：没选版本 → 概览；选了版本 → 版本详情 */
-function renderHomeMode() {
+function renderHomeMode(versions) {
   const ov = $('#homeOverview');
   const dt = $('#homeDetail');
   if (!ov || !dt) return;
@@ -3399,7 +3562,7 @@ function renderHomeMode() {
   syncTopNavigation();
   // A response ignored while another detail is loading must not leave a reusable "busy" log view.
   if (!state.detail) instanceLogView = null;
-  if (!hasPick) renderOverview();
+  if (!hasPick) renderOverview(versions);
   else if (bedrockPick) renderBedrockDetail();
   else if (!state.detail) {
     // Controls from the previous instance still hold callbacks bound to its detail.
@@ -3440,8 +3603,8 @@ function syncLibrarySelection() {
 }
 
 /** 概览主页：硬件信息与实时显卡温度 */
-function renderOverview() {
-  renderHomeDashboard();
+function renderOverview(versions) {
+  renderHomeDashboard(versions);
   renderHardwareStatus();
   refreshHardwareStatus();
 }
@@ -3781,11 +3944,11 @@ function homeGameCard(version, compact = false) {
   const name = instance ? instanceDisplayName(instance) : String(version.name || version.id || 'Minecraft 实例');
   const loader = instanceLoaderLabel(identity);
   return `<button class="home-game-card${compact ? ' compact' : ''}" type="button" data-home-game-id="${esc(version.id)}" data-home-game-dir="${esc(version.gameDir || '')}" title="打开 ${esc(name)}">
-    <span class="home-game-poster">${libraryVersionCover(version)}</span>
+    <span class="home-game-poster">${libraryVersionCover(version, identity)}</span>
     <span class="home-game-copy"><b>${esc(name)}</b><small>${esc(loader)} · ${esc(identity.mc || version.mc || '未知版本')}</small></span>
   </button>`;
 }
-function paintHomeFeatured(animate = false, direction = 1, manual = false) {
+function paintHomeFeatured(animate = false, direction = 1) {
   const version = homeFeaturedItems[homeFeaturedIndex] || null;
   const isBedrock = version?.kind === 'bedrock';
   const image = $('#homeFeaturedImage');
@@ -3809,17 +3972,32 @@ function paintHomeFeatured(animate = false, direction = 1, manual = false) {
   // Only discard an uncommitted request. An outgoing slide still covers the
   // background if another click arrives in the first frames of the crossfade.
   image.querySelector('.home-featured-image-incoming')?.remove();
-  const artwork = document.createElement('img');
-  if (version) artwork.src = cover;
-  artwork.alt = '';
-  artwork.draggable = false;
+  // Many instances share the default cover. Keep its decoded surface, but
+  // allow a failed request to retry and never interrupt a running crossfade.
+  const reuse = version && currentArtwork?.getAttribute('src') === cover
+    && currentArtwork.complete && currentArtwork.naturalWidth > 0
+    && !currentArtwork.classList.contains('home-featured-image-active');
+  const artwork = reuse ? currentArtwork : version ? document.createElement('img') : null;
+  if (version && !reuse) {
+    artwork.alt = '';
+    artwork.draggable = false;
+    artwork.src = cover;
+  }
   const canAnimate = animate && Boolean(currentArtwork)
     && !window.__reduceMotion && !document.documentElement.classList.contains('reduce-motion')
     && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!canAnimate || !version)
-    section?.classList.remove('is-transitioning', 'transition-next', 'transition-previous', 'is-manual');
+    section?.classList.remove('is-transitioning', 'transition-next', 'transition-previous');
   if (!version) {
     image.replaceChildren();
+  } else if (reuse) {
+    if (canAnimate && section) {
+      section.classList.add('is-transitioning');
+      const motions = section.querySelector('.home-featured-copy').getAnimations();
+      Promise.allSettled(motions.map(motion => motion.finished)).then(() => {
+        if (revision === homeFeaturedPaintRevision) section.classList.remove('is-transitioning');
+      });
+    }
   } else if (!canAnimate) {
     image.replaceChildren(artwork);
     artwork.classList.add('home-featured-image-current');
@@ -3833,7 +4011,6 @@ function paintHomeFeatured(animate = false, direction = 1, manual = false) {
       if (revision !== homeFeaturedPaintRevision) { artwork.remove(); return; }
       requestAnimationFrame(() => {
         if (revision !== homeFeaturedPaintRevision) { artwork.remove(); return; }
-        section?.classList.toggle('is-manual', manual);
         section?.classList.toggle('transition-previous', direction < 0);
         section?.classList.toggle('transition-next', direction >= 0);
         // Commit the incoming image's off-screen state first; cached images may
@@ -3844,14 +4021,13 @@ function paintHomeFeatured(animate = false, direction = 1, manual = false) {
         artwork.classList.remove('home-featured-image-incoming');
         artwork.classList.add('home-featured-image-current', 'home-featured-image-active');
         section?.classList.add('is-transitioning');
-        // Timings differ for clicks and auto-rotation. An interrupted transition
-        // rejects finished; each pass must still retire its own outgoing layer.
+        // An interrupted transition rejects finished; each pass must still retire its own outgoing layer.
         const transitions = [...currentArtwork.getAnimations(), ...artwork.getAnimations()];
         Promise.allSettled(transitions.map(motion => motion.finished)).then(() => {
           currentArtwork.remove();
           if (artwork.parentNode !== image || !artwork.classList.contains('home-featured-image-current')) return;
           artwork.classList.remove('home-featured-image-active');
-          section?.classList.remove('is-transitioning', 'transition-next', 'transition-previous', 'is-manual');
+          section?.classList.remove('is-transitioning', 'transition-next', 'transition-previous');
         });
       });
     };
@@ -3922,7 +4098,7 @@ function selectHomeFeatured(index, direction = 0, animate = true) {
   if (next !== homeFeaturedIndex) {
     const delta = (next - homeFeaturedIndex + homeFeaturedItems.length) % homeFeaturedItems.length;
     homeFeaturedIndex = next;
-    paintHomeFeatured(animate, direction || (delta <= homeFeaturedItems.length / 2 ? 1 : -1), true);
+    paintHomeFeatured(animate, direction || (delta <= homeFeaturedItems.length / 2 ? 1 : -1));
   }
   scheduleHomeFeaturedRotation();
 }
@@ -4110,7 +4286,7 @@ function paintHomeMusicTrack() {
   const title = $('#homeMusicTitle');
   if (title.parentElement?.animate && title.textContent !== track.title && !document.documentElement.classList.contains('reduce-motion')
       && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    title.parentElement.animate([{ opacity: .4, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+    title.parentElement.animate([{ opacity: .4, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 105, easing: 'ease-out' });
   }
   title.textContent = title.title = track.title;
   $('#homeMusicArtist').textContent = track.artist;
@@ -4752,9 +4928,9 @@ function initHomeMusic() {
   });
   startHomeMusicSync();
 }
-function renderHomeDashboard() {
+function renderHomeDashboard(versions) {
   if (!$('#homeOverview') || !state.boot) return;
-  const versions = installedList();
+  versions ??= installedList();
   const bedrock = bedrockLibraryEntry();
   const recentItems = readHomeRecentGames().map(recent => recent.kind === 'bedrock'
     ? bedrock
@@ -4778,8 +4954,9 @@ function renderHomeDashboard() {
   const gameGrid = $('#homeLibraryGrid');
   // 无历史时按名称展示已安装实例；有历史时不补位、不挤掉第八条真实记录。
   const gameName = item => item.kind === 'bedrock' ? 'Minecraft 基岩版' : String(item.name || item.id);
+  const compare = recentItems.length ? null : new Intl.Collator('zh-CN', { numeric: true }).compare;
   const recentGames = recentItems.length ? recentItems : versions.concat(bedrock || [])
-    .sort((a, b) => gameName(a).localeCompare(gameName(b), 'zh-CN', { numeric: true })).slice(0, 8);
+    .sort((a, b) => compare(gameName(a), gameName(b))).slice(0, 8);
   if (gameGrid) {
     unobserveReleaseImages(gameGrid);
     gameGrid.innerHTML = recentGames.length
@@ -4897,97 +5074,6 @@ async function refreshHardwareStatus() {
 }
 setInterval(refreshHardwareStatus, 1000);
 
-// The analog and digital displays share a single sample of the local system clock.
-(() => {
-  const overview = $('#homeOverview');
-  const library = $('#viewLibrary');
-  const dial = $('.overview-clock-dial');
-  const time = $('#overviewTime');
-  const date = $('#overviewDate');
-  const weekday = $('#overviewWeekday');
-  const timezone = $('#overviewTimezone');
-  if (!overview || !library || !dial || !time || !date || !weekday || !timezone) return;
-
-  // Build the 60 ticks once as two SVG paths (48 minor and 12 major).
-  const ticks = { major: [], minor: [] };
-  for (let i = 0; i < 60; i++) {
-    const major = i % 5 === 0;
-    const angle = i * Math.PI / 30;
-    const x = Math.sin(angle), y = -Math.cos(angle);
-    const point = radius => `${(100 + x * radius).toFixed(2)} ${(100 + y * radius).toFixed(2)}`;
-    ticks[major ? 'major' : 'minor'].push(`M${point(major ? 83 : 88)}L${point(91)}`);
-  }
-  for (const [kind, segments] of Object.entries(ticks)) {
-    $(`.overview-clock-tick-${kind}`, dial).setAttribute('d', segments.join(' '));
-  }
-  const hourHand = $('.overview-clock-hour', dial);
-  const minuteHand = $('.overview-clock-minute', dial);
-  const secondHand = $('.overview-clock-second', dial);
-  const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-  const padded = n => String(n).padStart(2, '0');
-  let frame = null, lastSecond, lastDate, lastOffset;
-  let minimized = false, pageActive = true;
-  const visible = () => pageActive && !document.hidden && !minimized && !library.hidden && !overview.hidden;
-
-  function draw() {
-    frame = null;
-    if (!visible()) return;
-    const now = new Date();
-    const hours = now.getHours(), minutes = now.getMinutes(), seconds = now.getSeconds();
-    const fractionalSeconds = seconds + now.getMilliseconds() / 1000;
-    // No CSS transition: 359.99 degrees and 0 degrees are adjacent orientations.
-    secondHand.style.transform = `rotate(${fractionalSeconds * 6}deg)`;
-    minuteHand.style.transform = `rotate(${(minutes + fractionalSeconds / 60) * 6}deg)`;
-    hourHand.style.transform = `rotate(${(hours % 12 + minutes / 60 + fractionalSeconds / 3600) * 30}deg)`;
-
-    const second = Math.floor(now.getTime() / 1000);
-    if (second !== lastSecond) {
-      lastSecond = second;
-      const text = `${padded(hours)}:${padded(minutes)}:${padded(seconds)}`;
-      if (time.textContent !== text) time.textContent = text;
-      time.dateTime = now.toISOString();
-      const year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
-      const dateKey = `${year}-${padded(month)}-${padded(day)}`;
-      if (dateKey !== lastDate) {
-        lastDate = dateKey;
-        date.dateTime = dateKey;
-        date.textContent = `${year}年${month}月${day}日`;
-        weekday.textContent = weekdays[now.getDay()];
-      }
-      const offset = -now.getTimezoneOffset();
-      if (offset !== lastOffset) {
-        lastOffset = offset;
-        const absolute = Math.abs(offset);
-        timezone.textContent = `本地时间 · UTC${offset < 0 ? '−' : '+'}${padded(Math.floor(absolute / 60))}:${padded(absolute % 60)}`;
-      }
-    }
-    frame = requestAnimationFrame(draw);
-  }
-
-  function syncVisibility() {
-    if (visible()) {
-      if (frame === null) {
-        lastSecond = undefined;
-        draw();
-      }
-    } else if (frame !== null) {
-      cancelAnimationFrame(frame);
-      frame = null;
-    }
-  }
-
-  const observer = new MutationObserver(syncVisibility);
-  for (const view of [library, overview]) observer.observe(view, { attributes: true, attributeFilter: ['hidden'] });
-  document.addEventListener('visibilitychange', syncVisibility);
-  window.addEventListener('pagehide', () => { pageActive = false; syncVisibility(); });
-  window.addEventListener('pageshow', () => { pageActive = true; syncVisibility(); });
-  window.chrome?.webview?.addEventListener('message', ({ data }) => {
-    if (!['Normal', 'Maximized', 'Minimized'].includes(data?.windowState)) return;
-    minimized = data.windowState === 'Minimized';
-    syncVisibility();
-  });
-  syncVisibility();
-})();
 document.addEventListener('visibilitychange', () => {
   document.documentElement.classList.toggle('render-paused', document.hidden);
   if (!document.hidden && state.boot) {
@@ -5611,7 +5697,7 @@ function revealSelectedVersion(id, gameDir, pending = false) {
   if (!detail || detail.hidden) return;
   const animate = (element, frames, duration) => {
     if (!element?.animate || versionSwitchMotions.has(element)) return;
-    const motion = element.animate(frames, { duration, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    const motion = element.animate(frames, { duration, easing: 'cubic-bezier(.25,.46,.45,1)' });
     versionSwitchMotions.set(element, motion);
     const release = () => {
       if (versionSwitchMotions.get(element) === motion) versionSwitchMotions.delete(element);
@@ -5622,13 +5708,13 @@ function revealSelectedVersion(id, gameDir, pending = false) {
   // arrives mid-transition, the new text inherits the current motion instead
   // of flashing back to the first frame.
   animate($('.hero-copy', detail), [
-    { opacity: .72, transform: 'translateY(8px)' },
+    { opacity: .8, transform: 'translateY(4px)' },
     { opacity: 1, transform: 'translateY(0)' },
-  ], 220);
+  ], 196);
   if (!pending) {
     const fade = [{ opacity: .87 }, { opacity: 1 }];
-    animate($('.launch-meta', detail), fade, 180);
-    animate($('.contentgrid', detail), fade, 180);
+    animate($('.launch-meta', detail), fade, 105);
+    animate($('.contentgrid', detail), fade, 105);
   }
 }
 
@@ -5928,11 +6014,11 @@ function loadBedrockAnnouncement(note, pane) {
     });
   }
 
-  async function load(force = false) {
+  async function load() {
     full.textContent = chinese ? '正在读取中文公告…' : '正在读取完整更新公告…';
     if (chinese) {
       const { version, contentPath } = note;
-      const doc = await api('/api/bedrock/notes/zh-CN', { version, contentPath, force }, 12000).catch(() => null);
+      const doc = await api('/api/bedrock/notes/zh-CN', { version, contentPath }, 12000).catch(() => null);
       if (!current()) return;
       if (doc && doc.version === version && doc.contentPath === contentPath
           && [doc.title, doc.summary, doc.body].every(hasVersionNoteChinese)) {
@@ -5948,12 +6034,18 @@ function loadBedrockAnnouncement(note, pane) {
       if (!current()) return;
       if (article) { full.textContent = article; return; }
     }
-    full.textContent = chinese ? '暂未获取到本版中文公告，可展开查看官方原文。' : '官方公告正文暂不可用。';
+    // The local summary and on-demand original remain usable without a Chinese document.
+    if (chinese) {
+      full.textContent = '';
+      full.hidden = true;
+      return;
+    }
+    full.textContent = '官方公告正文暂不可用。';
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'bedrock-translation-retry';
     retry.textContent = '重新读取';
-    retry.addEventListener('click', () => load(true), { once: true });
+    retry.addEventListener('click', load, { once: true });
     full.append(retry);
   }
   return load();
@@ -7450,6 +7542,7 @@ function browseModsForInstance(detail) {
   const versionEl = $('#resourceVersion');
   if (version && versionEl && ![...versionEl.options].some(option => option.value === version))
     versionEl.add(new Option(version, version));
+  if (versionEl) delete versionEl.dataset.instanceKey;
   for (const [selector, value] of [['#resourceVersion', version], ['#resourceLoader', loader], ['#resourceModCategory', '']]) {
     const input = $(selector);
     if (input) {
@@ -10002,10 +10095,7 @@ function applyLauncherLanguage(input) {
       const summary = $('#paneNews .news-card p');
       if (summary) summary.textContent = versionNoteSummary(detail.note) || '暂无中文简介，可展开查看官方原文。';
     }
-    if (!contentTranslationEnabled()) {
-      stopManagedModTranslations?.();
-      $('#retryResourceTranslations').hidden = true;
-    }
+    if (!contentTranslationEnabled()) stopManagedModTranslations?.();
     // Resource pages survive navigation. Repaint existing data without a new search.
     if (state.resourceType === 'skin') window.PelSkins?.refreshNames?.();
     else if (RESOURCE_TRANSLATED_TITLES.has(state.resourceType) || state.resourceType === 'all') {
@@ -10125,6 +10215,7 @@ const CS_ICONS = {
 const LOADER_ITEM_ICON_KINDS = new Set(['vanilla', 'fabric', 'forge', 'neoforge', 'optifine', 'liteloader']);
 
 function loaderItemIcon(kind) {
+  if (kind === 'quilt') return '<img class="loader-item-icon" src="assets/loader-icons/quilt.svg" alt="" draggable="false">';
   return LOADER_ITEM_ICON_KINDS.has(kind)
     ? `<img class="loader-item-icon" src="assets/loader-icons/${kind}.png" alt="" draggable="false">` : '';
 }
@@ -10145,8 +10236,10 @@ function enhanceSelect(select) {
   const hasCartIcon = isCartVersion || isCartLoader || isCartTarget;
   const isCartSelect = hasCartIcon || select.id === 'modCartGameDir';
   const isHandoff = select.id === 'onlineHandoffMember';
+  const isRelay = select.id === 'onlineRelay';
   const isIdentityPicker = select.classList.contains('uuid-modal-picker');
   const isLoaderManageSelect = ['loaderKind', 'loaderVersion'].includes(select.id);
+  const isEnvironment = select.id === 'envTarget' || select.id === 'envPeer';
   const fillCartIcon = (icon, option) => {
     const value = option?.value;
     const kind = isCartTarget ? option?.dataset.loader : isCartVersion && value ? 'vanilla' : value;
@@ -10183,6 +10276,12 @@ function enhanceSelect(select) {
 
   const label = document.createElement('span');
   label.className = 'cs-label';
+  if (isRelay) {
+    label.id = 'onlineRelayValue';
+    trigger.id = 'onlineRelayTrigger';
+    trigger.setAttribute('aria-labelledby', 'onlineRelayLabel onlineRelayValue');
+    trigger.setAttribute('aria-describedby', 'onlineRelayHint');
+  }
   if (isIdentityPicker) label.id = select.id + 'Value';
   if (isResourceInstance) {
     label.id = 'resourceDownloadInstanceValue';
@@ -10233,6 +10332,23 @@ function enhanceSelect(select) {
     if (isConfigSelect || isCartTarget) trigger.translate = !select.value;
     if (select.id === 'verTransferTarget') trigger.translate = select.selectedOptions[0]?.getAttribute('translate') !== 'no';
     label.textContent = currentText();
+    if (select.multiple) {
+      if (select.id === 'resourceVersion' && state.resourceType === 'mod') {
+        const target = resourceFilterInstance();
+        if (target || (!select.value && resourceInstalled().some(item => item.id && item.mc))) {
+          label.textContent = target ? target.name || target.Name || target.id : '选择实例';
+          trigger.title = target ? [label.textContent, target.mc, instanceLoaderLabel(target), target.gameDir].join(' · ')
+            : '选择已安装的实例自动匹配版本和加载器，或手动选择版本';
+          trigger.setAttribute('aria-label', trigger.title);
+          return;
+        }
+      }
+      const count = resourceFilterValues(select).length;
+      if (count > 1) label.textContent = currentText() + ' +' + (count - 1);
+      trigger.title = resourceFilterText(select) + ' · 可多选，同组满足任一项';
+      trigger.setAttribute('aria-label', resourceFilterField.firstElementChild.textContent + '：' + trigger.title);
+      return;
+    }
     if (hasCartIcon) fillCartIcon(triggerIcon, select.selectedOptions[0]);
     if (isConfigVersion) triggerIcon.innerHTML = loaderItemIcon(select.selectedOptions[0]?.dataset.loader) || CS_ICONS.cube;
     const option = select.selectedOptions[0];
@@ -10242,6 +10358,7 @@ function enhanceSelect(select) {
   function buildMenu() {
     menu = document.createElement('div');
     menu.className = 'cs-menu';
+    if (isEnvironment) menu.classList.add('cs-menu-environment');
     if (select.id) menu.id = select.id + 'Options';
     if (resourceFilterField) menu.classList.add('cs-menu-resource-filter');
     if (isCartSelect) menu.classList.add('cs-menu-cart');
@@ -10258,7 +10375,7 @@ function enhanceSelect(select) {
       menu.setAttribute('aria-labelledby', 'instanceLogFileLabel');
     }
     if (select.id === 'verJavaSelect' || isJavaVendor || isJavaMajor) menu.classList.add('cs-menu-java');
-    if (isJavaDownload || isBedrockVersion) {
+    if (isJavaDownload || isBedrockVersion || isRelay) {
       if (isJavaDownload) menu.classList.add('cs-menu-java-download');
       menu.classList.add('cs-menu-compact', 'cs-menu-animated');
       menu.setAttribute('aria-labelledby', select.id + 'Label');
@@ -10275,16 +10392,28 @@ function enhanceSelect(select) {
       menu.classList.add('cs-menu-identity');
       menu.setAttribute('aria-labelledby', select.id + 'Label');
     }
-    if (select.id === 'verMemory' || select.id === 'verJavaSelect') {
-      menu.addEventListener('wheel', (event) => {
-        const atTop = menu.scrollTop <= 0 && event.deltaY < 0;
-        const atBottom = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 1 && event.deltaY > 0;
-        if (atTop || atBottom || menu.scrollHeight <= menu.clientHeight) event.preventDefault();
-        event.stopPropagation();
-      }, { passive: false });
-    }
+    // .cs-menu contains overscroll in CSS, without synchronous wheel layout reads.
     menu.setAttribute('role', 'listbox');
+    if (select.multiple) {
+      menu.setAttribute('aria-multiselectable', 'true');
+      menu.setAttribute('aria-label', resourceFilterField.firstElementChild.textContent);
+    }
 
+    const instanceMenu = select.id === 'resourceVersion' && state.resourceType === 'mod';
+    if (instanceMenu) menu.classList.add('resource-version-picker');
+    if (instanceMenu) appendResourceInstances(menu, target => {
+      applyResourceInstanceFilters(target);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      trigger.focus({ preventScroll: true });
+    });
+    const bound = instanceMenu && resourceFilterInstance();
+    if (instanceMenu) {
+      const heading = document.createElement('div');
+      heading.className = 'resource-instance-heading resource-version-heading';
+      heading.setAttribute('role', 'presentation');
+      heading.innerHTML = '<span>游戏版本</span><small>最多选 4 项</small>';
+      menu.append(heading);
+    }
     [...select.options].forEach((opt, i) => {
       if (opt.hidden || opt.disabled) return;
       const row = document.createElement('div');
@@ -10300,8 +10429,8 @@ function enhanceSelect(select) {
       const literal = opt.getAttribute('translate') === 'no';
       if (literal) row.dataset.literalTitle = '';
       row.title = opt.title || opt.textContent;
-      row.setAttribute('aria-selected', String(i === select.selectedIndex));
-      row.classList.toggle('selected', i === select.selectedIndex);
+      row.setAttribute('aria-selected', String(!bound && opt.selected));
+      row.classList.toggle('selected', !bound && opt.selected);
       if (hasCartIcon || isConfigVersion || isResourceInstance || isJavaVendor || isJavaMajor) {
         const ico = document.createElement('span');
         ico.className = (isJavaVendor || isJavaMajor) ? 'cs-ico cs-java-vendor-icon' : 'cs-ico';
@@ -10353,7 +10482,7 @@ function enhanceSelect(select) {
         const text = document.createElement('span');
         text.className = 'cs-label';
         if (literal) text.translate = false;
-        text.textContent = opt.textContent;
+        text.textContent = instanceMenu && !opt.value ? '不限' : opt.textContent + (select.multiple && !opt.value ? ' · 多选' : '');
         row.append(text);
       }
       const check = document.createElement('span');
@@ -10362,8 +10491,41 @@ function enhanceSelect(select) {
       row.append(check);
       row.addEventListener('click', (e) => {
         e.stopPropagation();
-        select.selectedIndex = i;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
+        if (select.multiple) {
+          if (opt.value && !opt.selected && select.id === 'resourceVersion' && resourceFilterValues(select).length >= 4) {
+            showToast('游戏版本最多可选 4 项，请先取消一项');
+            return;
+          }
+          const version = $('#resourceVersion');
+          if (version?.dataset.instanceKey && (select === version || select.id === 'resourceLoader')) {
+            delete version.dataset.instanceKey;
+            if (select === version) {
+              select.value = '';
+              const loader = $('#resourceLoader');
+              loader.value = '';
+              loader.__csSync?.();
+            } else version.__csSync?.();
+          }
+          if (!opt.value) select.value = '';
+          else {
+            select.options[0].selected = false;
+            opt.selected = !opt.selected;
+            if (!select.selectedOptions.length) select.value = '';
+          }
+          for (const item of menu.querySelectorAll('[role="option"]')) {
+            const selected = !!select.options[item.dataset.index]?.selected;
+            item.classList.toggle('selected', selected);
+            item.setAttribute('aria-selected', String(selected));
+          }
+          row.focus({ preventScroll: true });
+          syncLabel();
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          return;
+        }
+        if (!isEnvironment || select.selectedIndex !== i) {
+          select.selectedIndex = i;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         syncLabel();
         close();
         trigger.focus({ preventScroll: true });
@@ -10385,8 +10547,10 @@ function enhanceSelect(select) {
     const isImport = select.id === 'modpackImportGameDir';
     // Use the field width for embedded controls, but allow narrow filters room for labels.
     let width = Math.min(r.width, 380);
-    if (isCartSelect || isMemory || isLoaderManageSelect || isIdentityPicker) width = r.width;
+    if (menu.classList.contains('resource-version-picker')) width = Math.max(width, 336);
+    else if (isCartSelect || isMemory || isLoaderManageSelect || isIdentityPicker || isEnvironment) width = r.width;
     else if (isImport || isInstanceLog) width = Math.max(r.width, isImport ? 240 : 440);
+    else if (isRelay) width = Math.max(width, 254);
     else if (isJavaPath) width = 420;
     else if (isConfigSelect) width = Math.max(width, isConfigVersion ? 344 : 220);
     else if (isJavaDownload) width = Math.max(r.width, isJavaVendor ? 190 : select.id === 'javaDrive' ? 156 : 170);
@@ -10395,18 +10559,12 @@ function enhanceSelect(select) {
     menu.style.width = width + 'px';
     menu.style.left = Math.max(margin, Math.min(r.left, innerWidth - width - margin)) + 'px';
 
-    const below = Math.max(0, innerHeight - r.bottom - gap - margin);
-    const above = Math.max(0, r.top - gap - margin);
-    const limit = isMemory ? 140 : isIdentityPicker ? 216 : isCartSelect ? 300 : 320;
-    const wanted = Math.min(limit, menu.scrollHeight + menu.offsetHeight - menu.clientHeight);
-    // Keep dialog choices below the trigger unless even one row would be clipped.
-    const preferBelow = isCartSelect || isInstanceLog || isMemory || isJavaPath;
-    const openAbove = !isLoaderManageSelect && ((select.id === 'modConfigSource' && above >= wanted) ||
-      (above > below && below < (preferBelow ? Math.min(wanted, 76) : wanted)));
-    const height = Math.min(wanted, openAbove ? above : below);
-    menu.classList.toggle('opens-above', openAbove);
-    menu.style.maxHeight = height + 'px';
-    menu.style.top = (openAbove ? r.top - gap - height : r.bottom + gap) + 'px';
+    // All pickers stay attached below the field, including during scroll and resize.
+    const below = innerHeight - r.bottom - gap - margin;
+    if (below <= 0) return false;
+    const limit = isRelay ? 232 : isMemory ? 140 : isIdentityPicker ? 216 : isCartSelect ? 300 : 320;
+    menu.style.maxHeight = Math.min(limit, below) + 'px';
+    menu.style.top = (r.bottom + gap) + 'px';
     return true;
   }
 
@@ -10427,14 +10585,17 @@ function enhanceSelect(select) {
   function open() {
     if (select.disabled) return;
     closeOtherCustomSelectMenus(select);
-    if (isLoaderManageSelect && innerHeight - trigger.getBoundingClientRect().bottom < 120)
-      trigger.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    if (!isRequiredDrive && !isHandoff && innerHeight - trigger.getBoundingClientRect().bottom < 120) {
+      wrap.classList.add('cs-needs-room');
+      trigger.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
     if (!menu) buildMenu();
     menu.hidden = false;
     wrap.classList.add('open');
     trigger.setAttribute('aria-expanded', 'true');
     if (!menu.childElementCount || !place()) { close(); return; }
-    const active = menu.querySelector('.selected') || menu.firstElementChild;
+    const firstInstance = menu.querySelector('.resource-instance-choice');
+    const active = (!select.value && firstInstance) || menu.querySelector('.selected') || menu.querySelector('[role="option"]');
     menu.scrollTop = Math.max(0, active.offsetTop - (menu.clientHeight - active.offsetHeight) / 2);
     active.focus({ preventScroll: true });
     document.addEventListener('click', onDocClick, true);
@@ -10448,13 +10609,13 @@ function enhanceSelect(select) {
     const closing = menu;
     menu = null;
     if (menuPlacementFrame) { cancelAnimationFrame(menuPlacementFrame); menuPlacementFrame = 0; }
-    wrap.classList.remove('open');
+    wrap.classList.remove('open', 'cs-needs-room');
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('click', onDocClick, true);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', schedulePlace);
     window.removeEventListener('scroll', onWindowScroll, true);
-    if (isJavaDownload) dismissPickerMenu(closing);
+    if (isJavaDownload || isRelay || isEnvironment) dismissPickerMenu(closing);
     else closing.remove();
   }
 
@@ -10468,10 +10629,24 @@ function enhanceSelect(select) {
     if (menu?.contains(e.target)) {
       if (e.key === 'Tab') { close(); trigger.focus({ preventScroll: true }); return; }
       if (e.key === 'Escape') { e.preventDefault(); close(); trigger.focus(); return; }
-      const rows = [...menu.children];
+      const rows = [...menu.querySelectorAll('[role="option"]')];
       const index = rows.indexOf(document.activeElement);
-      if (e.key === 'Enter' && index >= 0) {
+      if ((e.key === 'Enter' || (select.multiple && e.key === ' ')) && index >= 0) {
         e.preventDefault(); rows[index].click(); return;
+      }
+      if (menu.classList.contains('resource-version-picker') && index >= 0 && e.key.startsWith('Arrow')) {
+        const start = rows.findIndex(row => row.hasAttribute('data-index'));
+        const grid = index >= start;
+        const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: grid ? -3 : -1, ArrowDown: grid ? 3 : 1 };
+        if (e.key in offsets) {
+          e.preventDefault();
+          let next = index + offsets[e.key];
+          if (grid && next < start && e.key === 'ArrowUp') next = start ? start - 1 : index;
+          const lastRow = start + Math.floor((rows.length - 1 - start) / 3) * 3;
+          if (index >= lastRow && e.key === 'ArrowDown') next = index;
+          rows[Math.max(0, Math.min(rows.length - 1, next))].focus();
+          return;
+        }
       }
       if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) && rows.length) {
         e.preventDefault();
@@ -11190,13 +11365,21 @@ function storagePathLabel(path) {
 
 function closeStorageMenus(except) {
   $$('.storage-directory-menu').forEach(menu => {
-    if (menu !== except) {
+    if (menu !== except && !menu.hidden) {
       menu.hidden = true;
+      menu.inert = true;
       const anchor = document.querySelector(`[aria-controls="${menu.id}"]`);
       anchor?.setAttribute('aria-expanded', 'false');
-      if (menu.dataset.storageFloating === 'true' && anchor) {
-        delete menu.dataset.storageFloating;
-        anchor.insertAdjacentElement('afterend', menu);
+      if (menu.dataset.storageFloating === 'true') {
+        const restore = () => {
+          if (!menu.hidden) return;
+          delete menu.dataset.storageFloating;
+          if (anchor?.isConnected) anchor.insertAdjacentElement('afterend', menu);
+          else menu.remove();
+        };
+        const fade = menu.getAnimations().find(a => a.transitionProperty === 'opacity');
+        if (fade) fade.finished.then(restore, restore);
+        else restore();
       }
     }
   });
@@ -11216,6 +11399,8 @@ async function reloadStorageList(snapshot) {
   // earlier list request put the old default or removed rows back on screen.
   if (sequence !== storageListSequence) return;
   closeStorageMenus();
+  // This render reuses menu IDs. Never leave a retired menu with a live ID.
+  $$('.storage-directory-menu[data-storage-floating]').forEach(menu => menu.remove());
   const cacheSize = $('#storageCacheSize');
   if (cacheSize) cacheSize.textContent = fmtSize(Number(r.cacheBytes) || 0) + ' 当前占用';
   const dirs = r.dirs || [];
@@ -11243,10 +11428,11 @@ async function reloadStorageList(snapshot) {
     event.stopPropagation();
     const menu = document.getElementById(button.getAttribute('aria-controls'));
     const open = menu.hidden;
-    closeStorageMenus(menu);
+    closeStorageMenus(open ? menu : null);
     if (open) {
       menu.dataset.storageFloating = 'true';
-      document.body.appendChild(menu);
+      if (menu.parentElement !== document.body) document.body.appendChild(menu);
+      menu.inert = false;
     }
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
@@ -11782,16 +11968,16 @@ function bindModpackImportUi() {
     if (!overlay) return;
     overlay.hidden = !active;
     if (!active) return;
-    const context = contentDropContext();
+    const context = ['saves', 'screenshots'].includes(state.tab) ? contentDropContext() : null;
     const bedrockTarget = isBedrockDrop();
     overlay.querySelector('strong').textContent = bedrockTarget
       ? '释放以导入基岩版资源或世界'
       : context?.error || (context
-      ? '释放到「' + context.id + '」· ' + MANAGE_TABS[state.tab].title : '释放以导入整合包');
+      ? '释放到「' + context.id + '」· ' + MANAGE_TABS[state.tab].title : '松开后识别文件，选择导入实例');
     overlay.querySelector('small').textContent = bedrockTarget
       ? '.mcpack / .mcaddon / .mcworld / .mctemplate'
       : context
-      ? dropFormats[state.tab] + ' · ' + dropPolicy(state.tab) : '支持 ZIP / MRPACK，PEL 将自动识别包格式';
+      ? dropFormats[state.tab] + ' · ' + dropPolicy(state.tab) : '模组、材质包、光影可混合拖入 · 整合包请单独拖入';
   };
   window.addEventListener('pel-modpack-drag', e => setDropOverlay(!!e.detail?.active));
   window.addEventListener('pel-local-drop', e => {
@@ -11822,10 +12008,49 @@ function bindModpackImportUi() {
     void handleDrop(files.map(file => file.name), files);
   }, true);
 
+  const labels = { mods: '模组', resourcepacks: '材质包', shaderpacks: '光影' };
+  function chooseDropTarget(items) {
+    const valid = items.filter(item => labels[item.kind]);
+    const targets = resourceInstalled().filter(v => v.id && v.gameDir &&
+      (!valid.some(item => item.kind === 'mods') || displayVersionIdentity(v).loader.toLowerCase() !== 'vanilla'));
+    const report = document.createElement('div');
+    report.className = 'content-drop-report';
+    report.textContent = items.map(item => labels[item.kind]
+      ? labels[item.kind] + ' · ' + item.name
+      : '跳过 · ' + item.name + '：' + (item.error || '请单独拖入整合包')).join('\n');
+    if (!valid.length || !targets.length) {
+      showModal(!valid.length ? '没有可导入的文件' : '没有可用的 Java 实例',
+        valid.length ? '请先安装游戏实例。模组需要带模组加载器的实例。' : '');
+      $('#modalText').append(report);
+      return null;
+    }
+    const current = resourceCurrentInstance();
+    const selected = targets.indexOf(current);
+    const choices = targets.map((v, i) => [String(i), v.name || v.id,
+      [v.mc, v.loader, v.id, v.gameDir].filter(Boolean).join(' · ')]);
+    choices.unshift(['', '请选择实例']);
+    return new Promise(resolve => {
+      showConfirm('导入游戏内容', '', '导入 ' + valid.length + ' 项', () => resolve(targets[select.value]));
+      const { dropInstance: select } = setModalFields([['dropInstance', '目标实例', selected < 0 ? '' : String(selected), choices]]);
+      const hint = document.createElement('div');
+      hint.className = 'pel-note';
+      const update = () => {
+        const target = targets[select.value];
+        $('#modalOk').disabled = !target;
+        hint.textContent = (target ? target.gameDir + '\n' : '') + '同名模组跳过，其他重名文件自动编号。'
+          + (valid.some(item => item.kind === 'shaderpacks') ? '未安装光影加载器时跳过光影。' : '');
+      };
+      select.addEventListener('change', update);
+      update();
+      $('#modalText').append(hint, report);
+      // closeModal runs cleanup before the OK callback. Let confirmation win in this turn.
+      modalCleanup = () => queueMicrotask(() => resolve(null));
+    });
+  }
+
   async function handleDrop(names, files, dropToken) {
-    const context = contentDropContext();
+    let context = contentDropContext();
     const bedrockTarget = isBedrockDrop();
-    if (!bedrockTarget && context?.error) return showToast(context.error);
     if (importingContent) return showToast('正在导入，请稍候');
     if (!names?.length || names.length > 100) return showToast('每次请拖入 1–100 项本地内容');
     const core = window.chrome?.webview;
@@ -11852,24 +12077,51 @@ function bindModpackImportUi() {
       finally { importingContent = false; }
       return;
     }
-    if (!context) {
-      if (names.length !== 1 || !/\.(zip|mrpack)$/i.test(names[0]))
-        return showToast('请先打开对应实例的管理页，或拖入一个 ZIP / MRPACK 整合包');
+    if (!state.initializationComplete || $('#appRoot').inert || $('#modalback').classList.contains('open'))
+      return showToast('请先完成当前操作，再拖入文件');
+    if (names.length === 1 && /\.mrpack$/i.test(names[0])) {
       const message = { path: '/sys/modpack/drop', body: { dropToken } };
       if (dropToken) core.postMessage(message);
       else core.postMessageWithAdditionalObjects(message, files);
       return;
     }
-    const key = manageIdentity();
     importingContent = true;
     try {
-      showToast('正在导入 ' + names.length + ' 项到「' + context.id + '」…');
-      const { results } = await native('/sys/content/drop', { ...context, dropToken }, files);
+      let direct = context?.kind === 'screenshots' && names.every(name => /\.(png|jpe?g|webp)$/i.test(name));
+      let preview;
+      if (!direct) {
+        preview = await native('/sys/content/inspect', { dropToken, fallback: context?.kind }, files);
+        if (preview.saveToken) {
+          direct = true;
+          dropToken = preview.saveToken;
+          files = null;
+        } else {
+          if (!preview.token) return; // Handed off to the modpack installer.
+          let target;
+          try {
+            if ($('#modalback').classList.contains('open')) return showToast('请关闭对话框后重新拖入');
+            target = await chooseDropTarget(preview.items);
+          } finally {
+            if (!target) void native('/sys/content/cancel-preview', { token: preview.token }).catch(() => {});
+          }
+          if (!target) return;
+          context = target;
+        }
+      }
+      const count = direct ? names.length : preview.items.filter(item => labels[item.kind]).length;
+      showToast('正在导入 ' + count + ' 项到「' + context.id + '」…');
+      const { results } = direct ? await native('/sys/content/drop', { ...context, dropToken }, files)
+        : await native('/sys/content/import-detected', { id: context.id, gameDir: context.gameDir, token: preview.token });
+      for (const item of preview?.items || []) {
+        if (!labels[item.kind]) results.push({ name: item.name, error: item.error || '请单独拖入整合包' });
+      }
       const added = results.flatMap(row => row.added || []);
       const skipped = results.filter(row => !row.ok);
       if (added.length) {
-        manageSnapshots.delete(key);
-        if (key === manageIdentity() && contentDropContext()?.id === context.id)
+        const tabs = direct ? [Object.keys(MANAGE_TABS).find(tab => MANAGE_TABS[tab].kind === context.kind)]
+          : ['mods', 'shaders', 'textures'];
+        for (const tab of tabs) manageSnapshots.delete(manageIdentity(tab, context));
+        if (tabs.includes(state.tab) && manageIdentity(state.tab, context) === manageIdentity() && contentDropContext())
           void renderManagePane(true);
       }
       const summary = '已导入 ' + added.length + ' 项' + (skipped.length ? '，未导入 ' + skipped.length + ' 项' : '');
@@ -11877,7 +12129,7 @@ function bindModpackImportUi() {
         if (!row.ok) return [row.name + '：' + row.error];
         return row.added.filter(name => name !== row.name).map(name => row.name + ' → ' + name);
       });
-      if (details.length && !$('#modalback').classList.contains('open')) {
+      if (details.length && (!$('#modalback').classList.contains('open') || $('#modalback').classList.contains('is-closing'))) {
         showModal(summary, '');
         const report = document.createElement('div');
         report.className = 'content-drop-report';
@@ -13278,7 +13530,35 @@ function modNameHtml(chinese, english, emphasizeUntranslated = false, custom = f
 }
 
 const resourceLinkCache = new Map();
+// Keep the last 16 result pages. Never evict an in-flight request: repeated
+// placeholders for that URL must still share its result.
+function beginResourceLink(url) {
+  if (resourceLinkCache.size >= 384) {
+    for (const [key, entry] of resourceLinkCache) {
+      if (!entry.result) continue;
+      resourceLinkCache.delete(key);
+      break;
+    }
+  }
+  const entry = {};
+  resourceLinkCache.set(url, entry);
+  return entry;
+}
+function finishResourceLink(entry, result) {
+  entry.result = result || {};
+  entry.expires = Date.now() + (entry.result.titleChinese ? 30 : 5) * 60000;
+  scheduleResourceExpiry();
+}
 let resourceLinkActive = 0;
+let resourceLinksScheduled = false;
+function scheduleResourceLinks() {
+  if (resourceLinksScheduled) return;
+  resourceLinksScheduled = true;
+  queueMicrotask(() => {
+    resourceLinksScheduled = false;
+    updateResourceLinkPlaceholders();
+  });
+}
 function resourceExternalLinksHtml(projectUrl, mcmodUrl, compact) {
   const cls = compact ? 'resource-link-btn compact' : 'resource-link-btn';
   if (/^https:\/\/www\.curseforge\.com\//i.test(projectUrl || ''))
@@ -13286,6 +13566,9 @@ function resourceExternalLinksHtml(projectUrl, mcmodUrl, compact) {
   if (!/^https:\/\/modrinth\.com\/mod\/[A-Za-z0-9_-]+\/?$/.test(projectUrl || '')) return '';
   const cached = resourceLinkCache.get(projectUrl);
   if (cached?.result) return confirmedResourceLinks(cached.result, cls);
+  // Card, dialog and mod-list renderers insert their markup synchronously.
+  // Scan once per batch, not after every unrelated DOM change in the launcher.
+  scheduleResourceLinks();
   return '<span data-resource-links="' + esc(projectUrl) + '" data-link-class="' + cls + '"></span>';
 }
 function confirmedResourceLinks(result, cls) {
@@ -13302,6 +13585,7 @@ function applyResourceTitleTranslation(url, result) {
     if (hasProject && (!resourceHasChinese(hit.titleChinese) || hit.titleSource === 'machine')) {
       hit.titleChinese = chinese;
       hit.titleSource = result.titleSource || 'mcmod';
+      updateTranslatedResourceCard(hit, resourceCardTranslationType(hit, state.resourceType) || 'mod', true);
       changed = true;
     }
   }
@@ -13315,7 +13599,6 @@ function applyResourceTitleTranslation(url, result) {
   return changed;
 }
 function updateResourceLinkPlaceholders() {
-  let titlesChanged = false;
   // 每轮只处理仍在当前页面的链接，避免翻页后旧列表占满队列。
   const resourceLinkQueue = [];
   document.querySelectorAll('[data-resource-links]').forEach(element => {
@@ -13329,27 +13612,19 @@ function updateResourceLinkPlaceholders() {
     if (entry.result) {
       element.removeAttribute('data-resource-links');
       element.innerHTML = confirmedResourceLinks(entry.result, element.dataset.linkClass);
-      if (applyResourceTitleTranslation(url, entry.result)) titlesChanged = true;
+      applyResourceTitleTranslation(url, entry.result);
     }
   });
   while (resourceLinkActive < 3 && resourceLinkQueue.length) {
     const url = resourceLinkQueue.shift();
     if (resourceLinkCache.has(url)) continue;
-    const entry = {};
-    resourceLinkCache.set(url, entry);
+    const entry = beginResourceLink(url);
     resourceLinkActive++;
-    api('/api/resource/links', { projectUrl: url }).then(result => { entry.result = result || {}; })
-      .catch(() => { entry.result = {}; })
-      .then(() => {
-        if (!entry.result.titleChinese) setTimeout(() => {
-          if (resourceLinkCache.get(url) === entry) resourceLinkCache.delete(url);
-        }, 5 * 60000);
-      })
-      .finally(() => { resourceLinkActive--; updateResourceLinkPlaceholders(); });
+    api('/api/resource/links', { projectUrl: url })
+      .then(result => finishResourceLink(entry, result), () => finishResourceLink(entry, null))
+      .finally(() => { resourceLinkActive--; scheduleResourceLinks(); });
   }
-  if (titlesChanged) renderResourceCards();
 }
-new MutationObserver(updateResourceLinkPlaceholders).observe(document.body, { childList: true, subtree: true });
 
 async function openExternalLink(url) {
   if (!url) return;
@@ -13370,12 +13645,13 @@ document.addEventListener('click', (e) => {
     e.stopPropagation();
     if (mcmod.disabled) return;
     mcmod.disabled = true;
-    const label = mcmod.textContent;
-    mcmod.textContent = '正在匹配…';
-    api('/api/resource/mcmod', { projectUrl: mcmod.dataset.mcmodProject })
-      .then(result => openExternalLink(result.url))
-      .catch(error => showToast(error.message || 'MC 百科条目查询失败'))
-      .finally(() => { mcmod.disabled = false; mcmod.textContent = label; });
+    mcmod.setAttribute('aria-busy', 'true');
+    const title = mcmod.dataset.mcmodTitle;
+    const search = 'https://search.mcmod.cn/s?key=' + encodeURIComponent(title);
+    api('/api/resource/mcmod', { projectUrl: mcmod.dataset.mcmodProject, title })
+      .then(result => result?.url || search, () => search)
+      .then(openExternalLink)
+      .finally(() => { mcmod.disabled = false; mcmod.removeAttribute('aria-busy'); });
     return;
   }
   const link = e.target.closest('[data-open-url]');
@@ -14059,6 +14335,88 @@ $('#javaMismatchReset')?.addEventListener('click', () => {
   });
 }
 
+// Store the directory as well as the id: two libraries may contain identically named instances.
+function resourceFilterInstance() {
+  const key = $('#resourceVersion')?.dataset.instanceKey;
+  return key ? resourceInstalled().find(item => item.mc && resourceInlineTargetKey(item) === key) : null;
+}
+
+function applyResourceInstanceFilters(target) {
+  const version = $('#resourceVersion');
+  const loader = $('#resourceLoader');
+  const kind = String(target.loader || '').toLowerCase();
+  if (![...version.options].some(opt => opt.value === target.mc)) version.add(new Option(target.mc, target.mc));
+  version.dataset.instanceKey = resourceInlineTargetKey(target);
+  version.value = target.mc;
+  loader.value = RESOURCE_LOADERS.some(([value]) => value === kind) ? kind : '';
+  version.dataset.touched = loader.dataset.touched = '1';
+  loader.__csSync?.();
+  version.__csSync?.();
+}
+
+function appendResourceInstances(menu, choose) {
+  const targets = resourceInstalled().filter(item => item.id && item.mc);
+  if (!targets.length) return;
+  const heading = text => {
+    const node = document.createElement('div');
+    node.className = 'resource-instance-heading';
+    node.setAttribute('role', 'presentation');
+    node.textContent = text;
+    menu.append(node);
+  };
+  heading('已安装实例');
+  const names = new Map();
+  for (const item of targets) {
+    const name = item.name || item.Name || item.id;
+    names.set(name, (names.get(name) || 0) + 1);
+  }
+  const active = resourceFilterInstance();
+  for (const target of targets) {
+    const row = document.createElement('div');
+    row.className = 'cs-option resource-instance-choice';
+    row.tabIndex = -1;
+    row.setAttribute('role', 'option');
+    row.classList.toggle('selected', active === target);
+    row.setAttribute('aria-selected', String(active === target));
+    const name = target.name || target.Name || target.id;
+    const kind = String(target.loader || '').trim().toLowerCase();
+    const supported = RESOURCE_LOADERS.some(([value]) => value && value === kind);
+    const loader = instanceLoaderLabel(target);
+    const automatic = !target.name && !target.Name && (name === target.mc ||
+      name.replace(/[_ -]+/g, '').toLowerCase() === (target.mc + loader).replace(/[_ -]+/g, '').toLowerCase());
+    const title = automatic ? 'Minecraft ' + target.mc : name;
+    const details = [!automatic && target.mc, loader, !supported && '仅筛选版本',
+      names.get(name) > 1 && storageLabel(target.gameDir)].filter(Boolean).join(' · ');
+    row.title = [name, target.mc, loader, target.gameDir].filter(Boolean).join(' · ');
+    row.innerHTML = '<span class="resource-instance-icon" aria-hidden="true">' + (loaderItemIcon(kind) || CS_ICONS.cube) + '</span>'
+      + '<span class="cs-option-copy"><b translate="no">' + esc(title) + '</b><small>' + esc(details)
+      + '</small></span><span class="cs-check" aria-hidden="true"></span>';
+    row.addEventListener('click', event => {
+      event.stopPropagation();
+      choose(target);
+    });
+    menu.append(row);
+  }
+}
+
+function resourceFilterValues(el) {
+  return Array.from(el?.selectedOptions || [], option => option.value).filter(Boolean);
+}
+
+function resourceFilterText(el) {
+  return Array.from(el?.selectedOptions || [], option => option.textContent).join('、');
+}
+
+// Only one explicit choice can seed a file or installation picker.
+function resourceSingleFilter(el) {
+  return el?.selectedOptions.length === 1 ? el.value : '';
+}
+
+function restoreResourceFilter(el, values) {
+  for (const option of el.options) option.selected = values.includes(option.value);
+  if (!el.selectedOptions.length) el.value = '';
+}
+
 function populateResourceFilters() {
   const catalogById = new Map((state.catalog || []).map((v) => [v.id, v]));
   const versions = new Set();
@@ -14075,26 +14433,26 @@ function populateResourceFilters() {
 
   const versionEl = $('#resourceVersion');
   if (versionEl) {
-    const previous = versionEl.value;
+    const previous = resourceFilterValues(versionEl);
     versionEl.innerHTML = '<option value="">不限版本</option>' +
       [...versions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
         .map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    // 初次进入不套用已安装实例；用户手动筛选后才保留选择。
-    if (versionEl.dataset.touched) {
-      versionEl.value = versions.has(previous) ? previous : '';
-    } else {
-      versionEl.value = '';
-    }
+    restoreResourceFilter(versionEl, versionEl.dataset.touched ? previous : []);
   }
 
   const loaderEl = $('#resourceLoader');
   if (loaderEl) {
-    const previous = loaderEl.value;
+    const previous = resourceFilterValues(loaderEl);
     loaderEl.innerHTML = RESOURCE_LOADERS.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
-    if (loaderEl.dataset.touched) {
-      loaderEl.value = previous || '';
-    } else {
-      loaderEl.value = '';
+    restoreResourceFilter(loaderEl, loaderEl.dataset.touched ? previous : []);
+  }
+
+  if (versionEl?.dataset.instanceKey) {
+    const target = resourceFilterInstance();
+    if (target) applyResourceInstanceFilters(target);
+    else {
+      delete versionEl.dataset.instanceKey;
+      versionEl.value = loaderEl.value = '';
     }
   }
 
@@ -14110,7 +14468,7 @@ function populateResourceFilters() {
 
   const modCategoryEl = $('#resourceModCategory');
   if (modCategoryEl) {
-    const previous = modCategoryEl.value;
+    const previous = resourceFilterValues(modCategoryEl);
     modCategoryEl.innerHTML = [
       ['', '不限类型'], ['optimization', '优化'], ['adventure', '冒险与 RPG'],
       ['technology', '科技与自动化'], ['magic', '魔法'], ['library', 'API 与前置库'],
@@ -14118,7 +14476,7 @@ function populateResourceFilters() {
       ['storage', '存储'], ['decoration', '装饰'], ['mobs', '生物'], ['food', '食物'],
       ['transportation', '交通与运输'], ['gameplay', '玩法机制'], ['map', '地图与信息'],
     ].map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
-    if ([...modCategoryEl.options].some((o) => o.value === previous)) modCategoryEl.value = previous;
+    restoreResourceFilter(modCategoryEl, previous);
   }
 
   ['#resourceVersion', '#resourceLoader', '#resourceModCategory', '#resourceSort', '#bedrockResourceVersion', '#bedrockResourceSort', '#resourceServerType', '#resourceServerLine', '#resourceServerVersion', '#resourceServerWhitelist', '#resourceServerGenuine', '#skinArms', '#skinSort', '#skinCategory', '#mapCategory', '#mapSort'].forEach((sel) => {
@@ -14168,6 +14526,7 @@ function updateResourceFilterAvailability() {
   const sortFilter = $('#resourceSort')?.closest('.resource-filter');
   if (loaderFilter) loaderFilter.hidden = !useLoader;
   if (versionFilter) versionFilter.hidden = bedrock || isServer || isSkin;
+  $('#resourceVersion')?.__csSync?.();
   if (sortFilter) sortFilter.hidden = bedrock || isServer || isSkin || isMap;
   const modCategoryFilter = $('#resourceModCategoryFilter');
   if (modCategoryFilter) modCategoryFilter.hidden = state.resourceType !== 'mod';
@@ -14187,7 +14546,7 @@ function updateResourceFilterAvailability() {
     : '切换分类后可查看对应收藏，稍后继续查看或安装。';
   const search = $('#resourceSearch');
   if (search) {
-    if (bedrock) setFittedLabel(search, '搜索基岩版资源，例如 家具、空岛、RTX…', '搜索基岩版资源', 264, 306);
+    if (bedrock) setFittedLabel(search, '搜索基岩版资源或粘贴 MCPEDL 项目链接', '搜索或粘贴 MCPEDL 链接', 264, 306);
     else if (isServer) setFittedLabel(search, '搜索服务器名称或介绍…', '搜索服务器', 160, 246);
     else setFittedLabel(search, '搜索资源，支持中文，例如 钠、机械动力、Iris…', '搜索资源', 306, 274);
   }
@@ -14209,26 +14568,36 @@ function updateResourceFilterSummary() {
     summary.textContent = `${edition} · 多源服务器目录`;
     return;
   }
-  const version = $('#resourceVersion')?.value || '不限';
+  const version = resourceFilterText($('#resourceVersion')) || '不限';
   const type = state.resourceType;
   const showLoader = type === 'mod' || type === 'modpack' || type === 'all';
-  const loader = $('#resourceLoader')?.value || '不限';
+  const loader = resourceFilterText($('#resourceLoader')) || '不限';
   const modCategory = $('#resourceModCategory');
   const sortEl = $('#resourceSort');
   const sort = sortEl?.options[sortEl.selectedIndex]?.textContent || '按下载量';
   const parts = [`版本：${version}`];
   if (showLoader) parts.push(`加载器：${loader}`);
-  if (type === 'mod' && modCategory?.value) parts.push(`模组类型：${modCategory.options[modCategory.selectedIndex]?.textContent || '不限'}`);
+  if (type === 'mod' && modCategory?.value) parts.push(`模组类型：${resourceFilterText(modCategory) || '不限'}`);
   parts.push(`排序：${sort}`);
   summary.textContent = parts.join(' · ');
+}
+
+// Keep tracking parameters, fragments and non-project URLs out of search and translation.
+function mcpedlSlug(input) {
+  if (!/^(?:[a-z]+:\/\/|(?:www\.)?mcpedl\.com\b|\/\/)/i.test(input)) return null;
+  const match = /^(?:https?:\/\/)?(?:www\.)?mcpedl\.com\/([a-z0-9_-]{1,200})\/?(?:[?#].*)?$/i.exec(input);
+  return match ? match[1].toLowerCase() : '';
 }
 
 function resourceRequestParams() {
   const type = state.resourceType;
   if (type === 'bedrock') {
+    const q = $('#resourceSearch').value.trim();
+    const slug = mcpedlSlug(q);
+    if (slug !== null) return { mcpedl: slug };
     return {
       type: state.bedrockResourceType,
-      q: $('#resourceSearch').value.trim(),
+      q,
       ...(!contentTranslationEnabled() ? { originalQuery: '1' } : {}),
       mc: $('#bedrockResourceVersion').value,
       index: $('#bedrockResourceSort').value || 'downloads',
@@ -14243,9 +14612,9 @@ function resourceRequestParams() {
     q: $('#resourceSearch').value.trim(),
     ...(!contentTranslationEnabled() ? { originalQuery: '1' } : {}),
     // 空的“不限版本”必须保持为空，不能回退到当前实例。
-    mc: versionEl ? versionEl.value : '',
-    loader: useLoader ? ($('#resourceLoader')?.value || '') : '',
-    modCategory: type === 'mod' ? ($('#resourceModCategory')?.value || '') : '',
+    mc: resourceFilterValues(versionEl).join(','),
+    loader: useLoader ? resourceFilterValues($('#resourceLoader')).join(',') : '',
+    modCategory: type === 'mod' ? resourceFilterValues($('#resourceModCategory')).join(',') : '',
     sort: $('#resourceSort')?.value || 'downloads',
     limit: RESOURCE_PAGE_SIZE,
     page: Math.max(1, Number(state.resourcePage) || 1),
@@ -14502,13 +14871,33 @@ function favoriteProjectProviders(project, type) {
   }
   return resourceProviders(project || {}).filter(validFavoriteProvider);
 }
-function favoriteMatchesProject(favorite, project, type = 'mod') {
-  const projectProviders = favoriteProjectProviders(project, type);
-  return (favorite?.providers || []).some(saved => projectProviders.some(provider =>
-    provider.source === saved.source && provider.id === saved.id));
+// Favorites are replaced, never mutated, on save. Index both aliases once per
+// category snapshot; WeakMap lets removed lists and their indexes expire together.
+const favoriteIndexes = new WeakMap();
+function favoriteIndex(favorites, providers) {
+  if (!favorites.length) return -1;
+  let index = favoriteIndexes.get(favorites);
+  if (!index) {
+    index = new Map();
+    favorites.forEach((row, i) => {
+      for (const provider of row.providers) {
+        const key = favoriteProviderKey(provider);
+        if (!index.has(key)) index.set(key, i);
+      }
+    });
+    favoriteIndexes.set(favorites, index);
+  }
+  let first = favorites.length;
+  for (const provider of providers) {
+    const match = index.get(favoriteProviderKey(provider));
+    if (match < first) first = match;
+  }
+  return first === favorites.length ? -1 : first;
 }
 function resourceFavoritesFor(type = state.resourceType || 'mod') { return resourceFavorites[type] || []; }
-function isResourceFavorite(type, project) { return resourceFavoritesFor(type).some(favorite => favoriteMatchesProject(favorite, project, type)); }
+function isResourceFavorite(type, project) {
+  return favoriteIndex(resourceFavoritesFor(type), favoriteProjectProviders(project, type)) >= 0;
+}
 function isModFavorite(project) { return isResourceFavorite('mod', project); }
 function cartContainsOnlyMods() {
   return modCartItems.every(item => (item.projectType || 'mod') === 'mod');
@@ -14565,7 +14954,7 @@ function saveResourceFavorites(type, favorites) {
   resourceFavorites = next;
   modFavorites = next.mod;
   updateModFavoritesBadge();
-  renderResourceCards();
+  syncFavoriteStars(type);
   renderModFavorites();
   syncResourceFavoriteButton();
   return true;
@@ -14576,8 +14965,8 @@ function toggleResourceFavorite(type, project) {
   const providers = favoriteProjectProviders(project, type)
     .map(provider => ({ source: provider.source, id: String(provider.id), url: String(provider.url || '') }));
   if (!providers.length) return false;
+  const existing = favoriteIndex(resourceFavorites[type], providers);
   const favorites = resourceFavorites[type].slice();
-  const existing = favorites.findIndex(favorite => favoriteMatchesProject(favorite, project, type));
   if (existing >= 0) {
     favorites.splice(existing, 1);
     if (saveResourceFavorites(type, favorites)) showToast(`已从收藏${resourceTypeLabel(type)}中移除`);
@@ -14594,6 +14983,30 @@ function toggleResourceFavorite(type, project) {
 function toggleModFavorite(project) { return toggleResourceFavorite('mod', project); }
 function resourceFavoriteStar(saved) {
   return `<svg class="pel-favorite-icon" viewBox="0 0 24 24" aria-hidden="true" fill="${saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 2.5 3 6.1 6.7 1-4.85 4.7 1.15 6.7-6-3.16L6 21l1.15-6.7-4.85-4.7 6.7-1z"/></svg>`;
+}
+function syncFavoriteStars(type) {
+  const buttons = $('#resourceGrid')?.querySelectorAll?.('[data-favorite-toggle]');
+  if (!buttons?.length) return;
+  // The preferred provider can differ from the ID saved in the favorites.
+  const hits = new Map();
+  for (const hit of state.resourceHits || []) {
+    if (type === 'server') hits.set(String(hit.id), hit);
+    else for (const provider of resourceProviders(hit)) hits.set(favoriteProviderKey(provider), hit);
+  }
+  for (const button of buttons) {
+    if (button.dataset.favoriteType !== type) continue;
+    const id = button.dataset.favoriteToggle;
+    const hit = hits.get(type === 'server' ? id : button.dataset.favoriteSource + ':' + id);
+    if (!hit) continue;
+    const saved = isResourceFavorite(type, hit);
+    if (button.getAttribute('aria-pressed') === String(saved)) continue;
+    button.classList.toggle('is-favorite', saved);
+    button.setAttribute('aria-pressed', String(saved));
+    const label = resourceTypeLabel(type);
+    button.setAttribute('aria-label', (saved ? '取消收藏' : '收藏') + label);
+    button.title = saved ? '取消收藏' : '收藏' + label;
+    button.querySelector('svg')?.setAttribute('fill', saved ? 'currentColor' : 'none');
+  }
 }
 function syncResourceFavoriteButton(project = state.resourceModalProject?.project) {
   const button = $('#resourceModalFavorite');
@@ -14656,14 +15069,18 @@ function matchingFavorites(type, query) {
     .filter(({ favorite }) => !query || [favorite.title, favorite.titleChinese, favorite.author, ...favorite.providers.map(provider => provider.source)]
       .join(' ').toLocaleLowerCase().includes(query));
 }
-function renderModFavorites() {
+function renderModFavorites(filterOnly = false) {
   const list = $('#modFavoritesList');
   if (!list) return;
   const type = RESOURCE_TYPES[state.resourceType] ? state.resourceType : 'mod';
   const label = resourceTypeLabel(type);
   const query = favoritesQuery(type);
+  // Keep the query reset on category changes, but don't build hidden rows.
+  const back = $('#modFavoritesBack');
+  if (back?.hidden || back?.classList.contains('is-closing')) return;
   $('#modFavoritesClose')?.setAttribute('aria-label', `关闭收藏${label}`);
   if (type === 'map') {
+    list.__favorites = null;
     const favorites = window.PelMaps?.favorites() || [];
     const visible = favorites.map((item, index) => ({item, index})).filter(({item}) =>
       !query || [item.name, item.author, 'CurseForge'].join(' ').toLocaleLowerCase().includes(query));
@@ -14689,23 +15106,15 @@ function renderModFavorites() {
   if (empty) { empty.hidden = visible.length > 0; empty.textContent = allEmpty
     ? `还没有收藏${label}。浏览${label}时点击☆即可收藏。` : `没有找到匹配的收藏${label}。`; }
   list.hidden = visible.length === 0;
-  list.innerHTML = visible.map(({ favorite, index }) => {
-    const sourceNames = [...new Set(favorite.providers.map(provider => provider.source))].join(' + ');
-    const icon = favorite.iconUrl ? `<img src="${esc(favorite.iconUrl)}" alt="" loading="lazy" />` : '';
-    const canCart = Boolean(modCartProvider(type, favorite.providers));
-    const details = `<button class="btn secondary" data-favorite-open="${esc(String(index))}" type="button">${type === 'server' ? '查看服务器' : '查看详情'}</button>`;
-    const inCart = canCart && cartItemsForFavorite(favorite).length > 0;
-    const cartLabel = inCart ? '移除购物车' : '加入购物车';
-    const cart = canCart
-      ? `<button class="btn secondary" data-favorite-cart="${esc(String(index))}" data-in-cart="${inCart}" type="button">${cartLabel}</button>`
-      : '';
-    return `<article class="mod-favorite-row" data-favorite-key="${esc(modFavoriteKey(favorite))}">
-      <span class="mod-favorite-icon">${esc((favorite.title || '?').slice(0, 2).toUpperCase())}${icon}</span>
-      <span class="mod-favorite-copy"><b title="${esc(favorite.title)}">${resourceTitleHtml(favorite, type)}</b><small>${esc(favorite.author || label)} · ${esc(sourceNames)}</small></span>
-      <span class="mod-favorite-actions">${details}${cart}<button class="mod-favorite-remove" data-favorite-remove="${esc(String(index))}" type="button" aria-label="移除收藏 ${esc(favorite.title)}" title="移除收藏">${RESOURCE_REMOVE_ICON}</button></span>
-    </article>`;
-  }).join('');
-  updateModFavoritesBadge();
+  if (!filterOnly || list.__favorites !== favorites) renderFavoriteRows(list, favorites, type, label);
+  const matches = query && new Set(visible.map(item => item.index));
+  // Keep row identities, images and source indexes intact across searches.
+  const rows = list.children;
+  if (rows) for (let i = 0; i < rows.length; i++) {
+    const hidden = !!matches && !matches.has(i);
+    if (rows[i].hidden !== hidden) rows[i].hidden = hidden;
+  }
+  if (!filterOnly) updateModFavoritesBadge();
   const count = $('#modFavoritesCount');
   if (count) count.textContent = query ? `${visible.length} / ${favorites.length} 个${label}` : `${favorites.length} 个${label}`;
   const addAll = $('#modFavoritesAddAll');
@@ -14713,6 +15122,39 @@ function renderModFavorites() {
     const eligible = visible.filter(({ favorite }) => modCartProvider(type, favorite.providers)).length;
     addAll.disabled = modCartBusy || modCartSubmitting || !eligible;
     addAll.textContent = query ? `加入购物车（匹配 ${eligible} 项）` : '全部加入购物车';
+  }
+}
+function renderFavoriteRows(list, favorites, type, label) {
+  const cartKeys = new Set(modCartItems.map(modCartItemKey));
+  for (const item of modCartItems) {
+    if (item.source === 'CurseForge' && item.alternateProjectId) cartKeys.add('Modrinth:' + item.alternateProjectId);
+  }
+  const inCartFor = favorite => favorite.providers.some(p => cartKeys.has(favoriteProviderKey(p)));
+  if (list.__favorites !== favorites || list.children?.length !== favorites.length) {
+    list.__favorites = favorites;
+    list.innerHTML = favorites.map((favorite, index) => {
+      const sourceNames = [...new Set(favorite.providers.map(provider => provider.source))].join(' + ');
+      const icon = favorite.iconUrl ? `<img src="${esc(favorite.iconUrl)}" alt="" loading="lazy" />` : '';
+      const canCart = Boolean(modCartProvider(type, favorite.providers));
+      const details = `<button class="btn secondary" data-favorite-open="${esc(String(index))}" type="button">${type === 'server' ? '查看服务器' : '查看详情'}</button>`;
+      const inCart = canCart && inCartFor(favorite);
+      const cartLabel = inCart ? '移除购物车' : '加入购物车';
+      const cart = canCart
+        ? `<button class="btn secondary" data-favorite-cart="${esc(String(index))}" data-in-cart="${inCart}" type="button">${cartLabel}</button>`
+        : '';
+      return `<article class="mod-favorite-row" data-favorite-key="${esc(modFavoriteKey(favorite))}">
+        <span class="mod-favorite-icon">${esc((favorite.title || '?').slice(0, 2).toUpperCase())}${icon}</span>
+        <span class="mod-favorite-copy"><b title="${esc(favorite.title)}">${resourceTitleHtml(favorite, type)}</b><small>${esc(favorite.author || label)} · ${esc(sourceNames)}</small></span>
+        <span class="mod-favorite-actions">${details}${cart}<button class="mod-favorite-remove" data-favorite-remove="${esc(String(index))}" type="button" aria-label="移除收藏 ${esc(favorite.title)}" title="移除收藏">${RESOURCE_REMOVE_ICON}</button></span>
+      </article>`;
+    }).join('');
+  } else {
+    for (const button of list.querySelectorAll('[data-favorite-cart]')) {
+      const added = inCartFor(favorites[button.dataset.favoriteCart]);
+      if (button.dataset.inCart === String(added)) continue;
+      button.dataset.inCart = String(added);
+      button.textContent = added ? '移除购物车' : '加入购物车';
+    }
   }
 }
 function openModFavorites() {
@@ -14740,9 +15182,12 @@ function closeModFavorites() {
   favoritesCloseTimer = setTimeout(() => {
     back.hidden = true;
     back.classList.remove('is-closing');
+    const list = $('#modFavoritesList');
+    list.textContent = '';
+    list.__favorites = null;
     restorePanelFocus(back, favoritesOpener);
     favoritesOpener = null;
-  }, reduced ? 0 : 150);
+  }, reduced ? 0 : 140);
 }
 function bindModFavorites() {
   updateModFavoritesBadge();
@@ -14759,7 +15204,7 @@ function bindModFavorites() {
       event.preventDefault(); closeModFavorites();
     }
   });
-  $('#modFavoritesSearch')?.addEventListener('input', renderModFavorites);
+  $('#modFavoritesSearch')?.addEventListener('input', () => renderModFavorites(true));
   $('#modFavoritesList')?.addEventListener('click', event => {
     const mapRemove = event.target.closest('[data-map-favorite-remove]');
     const mapOpen = event.target.closest('[data-map-favorite-open]');
@@ -15481,67 +15926,33 @@ function bindModCartHelpAnimation() {
   details.__animationBound = true;
   summary.setAttribute('aria-expanded', String(details.open));
 
-  const reducedMotion = document.documentElement?.classList.contains('reduce-motion') || (typeof window !== 'undefined'
-    && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  const animateFrame = callback => typeof requestAnimationFrame === 'function'
-    ? requestAnimationFrame(callback) : setTimeout(callback, 16);
-  const duration = 280;
+  let motion = null;
   summary.addEventListener('click', event => {
     event.preventDefault();
-    if (details.__animationBusy) return;
-    const opening = !details.open;
-    summary.setAttribute('aria-expanded', String(opening));
-    if (reducedMotion) { details.open = opening; return; }
+    motion?.cancel();
+    motion = null;
+    content.style.removeProperty('overflow');
+    details.open = !details.open;
+    summary.setAttribute('aria-expanded', String(details.open));
+    if (!details.open) return;
 
-    details.__animationBusy = true;
-    if (opening) {
-      const contentHeight = content.scrollHeight;
-      const maxHeight = Number.parseFloat(getComputedStyle(content).maxHeight);
-      const targetHeight = Number.isFinite(maxHeight) ? Math.min(contentHeight, maxHeight) : contentHeight;
-      content.style.overflow = 'hidden';
-      details.open = true;
-      content.style.maxHeight = '0px';
-      content.style.opacity = '0';
-      content.style.transform = 'translateY(-6px)';
-      animateFrame(() => {
-        content.style.maxHeight = `${targetHeight}px`;
-        content.style.opacity = '1';
-        content.style.transform = 'translateY(0)';
-      });
-    } else {
-      content.style.overflow = 'hidden';
-      content.style.maxHeight = `${content.getBoundingClientRect().height}px`;
-      content.style.opacity = '1';
-      content.style.transform = 'translateY(0)';
-      void content.offsetHeight;
-      animateFrame(() => {
-        content.style.maxHeight = '0px';
-        content.style.opacity = '0';
-        content.style.transform = 'translateY(-6px)';
-      });
+    // The help floats above the cart; no need to animate height or lock input.
+    const overflow = content.scrollHeight > content.clientHeight + 1 ? 'auto' : 'visible';
+    if (!event.detail || window.__reduceMotion || document.documentElement.classList.contains('reduce-motion')
+        || matchMedia('(prefers-reduced-motion: reduce)').matches || !content.animate) {
+      content.style.overflow = overflow;
+      return;
     }
-
-    setTimeout(() => {
-      if (opening) {
-        const contentHeight = content.scrollHeight;
-        const maxHeight = Number.parseFloat(getComputedStyle(content).maxHeight);
-        if (Number.isFinite(maxHeight) && contentHeight > maxHeight + 1) {
-          content.style.removeProperty('max-height');
-          content.style.overflow = 'auto';
-        } else {
-          content.style.maxHeight = 'none';
-          content.style.overflow = 'visible';
-        }
-      }
-      else {
-        details.open = false;
-        content.style.removeProperty('max-height');
-        content.style.removeProperty('opacity');
-        content.style.removeProperty('transform');
-        content.style.removeProperty('overflow');
-      }
-      details.__animationBusy = false;
-    }, duration);
+    content.style.overflow = 'hidden';
+    const current = motion = content.animate([
+      { opacity: .8, transform: 'translateY(-4px)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 105, easing: 'cubic-bezier(.25,.46,.45,1)' });
+    current.onfinish = current.oncancel = () => {
+      if (current !== motion) return;
+      motion = null;
+      content.style.overflow = overflow;
+    };
   });
 }
 function bindModCart() {
@@ -15866,14 +16277,10 @@ function renderResourceCards() {
       : '';
     const categories = bedrock ? [bedrockCategoryLabel(hit.type), ...(hit.gameVersions || []).slice(0, 2)] : hit.categories || [];
     const tags = categories.slice(0, 3).map((c) => `<span class="resource-tag">${esc(c)}</span>`).join('');
-    const links = (hit.projectType || state.resourceType) === 'mod'
-      ? resourceProviders(hit).map(provider => {
-          const url = provider.url || (provider.source === 'Modrinth' ? 'https://modrinth.com/mod/' + encodeURIComponent(provider.id) : '');
-          return resourceExternalLinksHtml(url, '', true);
-        }).join('') : '';
     // 浏览某个具体分类时以分类为准：Modrinth 会把数据包报成 project_type=mod。
     const cardType = (state.resourceType && state.resourceType !== 'all')
       ? state.resourceType : (hit.projectType || 'mod');
+    const links = resourceProjectLinks(hit, cardType, true);
     const cartProvider = !hit.referenceOnly && modCartProvider(cardType, resourceProviders(hit));
     const sourceLabel = hit.alternateSource
       ? `${isCurseForge ? 'CurseForge' : 'Modrinth'} + ${hit.alternateSource}`
@@ -15919,6 +16326,33 @@ function renderResourceCards() {
       img.remove();
     }, { once: true });
   });
+}
+
+function resourceProjectLinks(hit, type, compact) {
+  if (type === 'mod') {
+    return (compact ? resourceProviders(hit) : [hit]).map(provider => {
+      const url = provider.url || provider.projectUrl || (provider.source === 'Modrinth' ? 'https://modrinth.com/mod/' + encodeURIComponent(provider.id) : '');
+      return resourceExternalLinksHtml(url, hit.mcmodUrl, compact);
+    }).join('');
+  }
+  const section = { modpack:'modpacks', resourcepack:'texture-packs', shader:'shaders', datapack:'data-packs' }[type];
+  if (!section) return '';
+  const urls = new Map();
+  for (const { source, url, id } of resourceProviders(hit)) {
+    if (source === 'Modrinth') {
+      const slug = /^https:\/\/modrinth\.com\/(?:mod|modpack|resourcepack|shader|datapack)\/([\w-]+)\/?$/.exec(url)?.[1] || id;
+      if (slug && slug !== 'undefined' && /^[\w-]+$/.test(slug)) urls.set(source, 'https://modrinth.com/' + type + '/' + slug);
+    } else if (source === 'CurseForge' && url.startsWith('https://www.curseforge.com/minecraft/' + section + '/')) {
+      urls.set(source, url);
+    }
+  }
+  if (!urls.size) return '';
+  const cls = 'resource-link-btn' + (compact ? ' compact' : '');
+  const links = [...urls].map(([source, url]) => source === 'Modrinth'
+    ? confirmedResourceLinks({ projectUrl:url }, cls) : resourceExternalLinksHtml(url, '', compact)).join('');
+  const title = hit.title || hit.slug || hit.id;
+  const project = urls.get('Modrinth') || urls.get('CurseForge');
+  return links + `<button type="button" class="${cls}" data-mcmod-project="${esc(project)}" data-mcmod-title="${esc(title)}" title="转到 MC百科，未匹配时搜索项目名"><span class="resource-link-prefix">转到 </span>MC百科</button>`;
 }
 
 function resourceHasChinese(text) {
@@ -16044,14 +16478,15 @@ function resourceCardTranslationType(hit, type) {
   return type && type !== 'all' ? type : hit.projectType;
 }
 
-function updateTranslatedResourceCard(hit, type) {
+function updateTranslatedResourceCard(hit, type, titleOnly = false) {
   const provider = preferredResourceProvider(hit);
   const card = $$('#resourceGrid > .resource-card').find(element => element.dataset.resourceId === provider.id
     && element.dataset.resourceSource === provider.source && element.dataset.resourceType === type);
   if (!card) return;
   const title = $('.resource-card-title b', card);
-  const description = $('.resource-card-desc', card);
   if (title) title.innerHTML = resourceTitleHtml(hit, type);
+  if (titleOnly) return;
+  const description = $('.resource-card-desc', card);
   if (description) {
     description.toggleAttribute('data-pel-copy', hasLocalizedDescription(hit));
     description.textContent = resourceDescription(hit) || '暂无简介';
@@ -16059,8 +16494,6 @@ function updateTranslatedResourceCard(hit, type) {
 }
 
 function translateResourceHits(hits, seq) {
-  const retry = $('#retryResourceTranslations');
-  if (retry) retry.hidden = true;
   const pending = (hits || []).map(hit => {
     const type = resourceCardTranslationType(hit, state.resourceType);
     return { hit, type, fields: resourceTranslationFields(hit, type) };
@@ -16081,15 +16514,8 @@ function translateResourceHits(hits, seq) {
         if (applyResourceTranslations(hit, fields)) updateTranslatedResourceCard(hit, type);
     }
   };
-  // Show the provider results first; translation may use slow external services.
-  const start = async () => {
-    await Promise.all([translate('name'), translate('description')]);
-    if (!current() || !retry) return;
-    const left = pending.filter(({ hit, type }) => resourceTranslationFields(hit, type).length).length;
-    retry.hidden = !left;
-    retry.disabled = false;
-    if (left) retry.textContent = '重试未翻译项（' + left + '）';
-  };
+  // Missing translations keep the original text without changing the results header.
+  const start = () => Promise.all([translate('name'), translate('description')]);
   if (typeof window.requestIdleCallback === 'function')
     window.requestIdleCallback(start, { timeout: 1600 });
   else setTimeout(start, 400);
@@ -16130,13 +16556,17 @@ function requestResourceServerVersions() {
   }).catch(() => {}).finally(() => { resourceServerVersionsRequest = null; });
 }
 
-// One sweep for all three caches; no wakeups after the last entry expires.
+// One sweep for all resource caches; no wakeups after the last entry expires.
 let resourceExpiryTimer = null;
 function scheduleResourceExpiry() {
   if (resourceExpiryTimer !== null) return;
   resourceExpiryTimer = setTimeout(() => {
     resourceExpiryTimer = null;
     const now = Date.now();
+    for (const [url, entry] of resourceLinkCache) {
+      if (entry.expires <= now) resourceLinkCache.delete(url);
+    }
+    if (resourceLinkCache.size) scheduleResourceExpiry();
     for (const [cache, ttl] of [[resourceSearchMemory, 300000], [resourceFilesCache, 180000],
       [resourceDependencyCache, RESOURCE_DEPENDENCY_CACHE_MS]]) {
       for (const [key, entry] of cache) if (now - entry.at > ttl) cache.delete(key);
@@ -16189,7 +16619,7 @@ function collectBedrockVersions(hits) {
   select.__csSync?.();
 }
 
-async function loadResourceHits(page = 1, revealCategory = false) {
+async function loadResourceHits(page = 1, revealResults = false) {
   const seq = ++state.resourceRequestSeq;
   const grid = $('#resourceGrid');
   revealContent(grid, false);
@@ -16197,11 +16627,9 @@ async function loadResourceHits(page = 1, revealCategory = false) {
   // result, never an old response, a loading placeholder or a retry message.
   const loadGallery = async gallery => {
     await gallery.load(page, state);
-    if (revealCategory && seq === state.resourceRequestSeq && grid?.querySelector('.resource-card'))
+    if (revealResults && seq === state.resourceRequestSeq && grid?.querySelector('.resource-card'))
       revealContent(grid);
   };
-  const retry = $('#retryResourceTranslations');
-  if (retry) retry.hidden = true;
   const jumpInput = $('#resourceJumpPage');
   if (jumpInput) jumpInput.value = '';
   // Maps and skins use their own loaders; clear the previous category before dispatch.
@@ -16212,13 +16640,13 @@ async function loadResourceHits(page = 1, revealCategory = false) {
     window.PelSkins?.stop();
     window.openSkinLink = openExternalLink;
     grid?.classList.remove('skin-grid');
-    window.PelMaps.init(api, () => loadResourceHits(1), openMapDetail);
+    window.PelMaps.init(api, () => loadResourceHits(1, true), openMapDetail);
     return loadGallery(window.PelMaps);
   }
   window.PelMaps?.stop();
   grid?.classList.remove('map-grid');
   if (state.resourceType === 'skin' && window.PelSkins) {
-    window.PelSkins.init(api, () => loadResourceHits(1), id => {
+    window.PelSkins.init(api, () => loadResourceHits(1, true), id => {
       clearAccountAvatar(id);
       void loadAccounts();
     });
@@ -16251,7 +16679,10 @@ async function loadResourceHits(page = 1, revealCategory = false) {
   $('#resourceCount').textContent = '正在读取…';
   $('#resourceLoaded').textContent = '';
   const params = isServer ? resourceServerRequestParams(targetPage) : resourceRequestParams();
-  const isCatalogBrowse = !isServer && !params.q && !params.mc && !params.loader && !params.modCategory;
+  const mcpedl = bedrock && params.mcpedl !== undefined;
+  const originalLink = mcpedl && params.mcpedl
+    ? ' <button type="button" class="btn secondary" data-open-url="https://mcpedl.com/' + esc(params.mcpedl) + '/">打开 MCPEDL 原页 ↗</button>' : '';
+  const isCatalogBrowse = !mcpedl && !isServer && !params.q && !params.mc && !params.loader && !params.modCategory;
   const isServerBrowse = isServer && !params.q;
   const defaultBrowse = targetPage === 1 && (isServerBrowse || (isCatalogBrowse && (bedrock ? params.index : params.sort) === 'downloads'));
   const cached = defaultBrowse ? readResourceBrowseCache(type) : null;
@@ -16259,6 +16690,7 @@ async function loadResourceHits(page = 1, revealCategory = false) {
   let acceptPreview = true;
   const applyResponse = (r, fromCache = false) => {
     state.resourceHits = r.hits || [];
+    if (mcpedl) state.resourceHits = state.resourceHits.map(hit => ({ ...hit, mcpedlSlug: params.mcpedl }));
     if (bedrock) collectBedrockVersions(state.resourceHits);
     // Older catalogues marked empty profiles as complete. Recheck only visible cards.
     if (isServer) for (const hit of state.resourceHits) {
@@ -16284,19 +16716,24 @@ async function loadResourceHits(page = 1, revealCategory = false) {
     }
     if (isServer && r.versionOptions?.length) populateResourceServerVersions(r.versionOptions);
     const searchHint = $('#resourceSearchHint');
-    const hintText = isCatalogBrowse && r.hits?.length ? '' : r.searchHint;
+    const hintText = r.curseForgeError === 'CF_CATEGORY_LIMIT'
+      ? '所选类型对应超过 10 个 CurseForge 分类，当前仅显示 Modrinth 结果。减少模组类型可恢复双源搜索。'
+      : isCatalogBrowse && r.hits?.length ? '' : r.searchHint;
     if (searchHint) { searchHint.hidden = !hintText; searchHint.innerHTML = esc(hintText || '') +
-      (r.externalProjectUrl ? ' <button type="button" class="btn secondary" data-open-url="' + esc(r.externalProjectUrl) + '">查看原版发布页 ↗</button>' : '');
+      (r.externalProjectUrl ? ' <button type="button" class="btn secondary" data-open-url="' + esc(r.externalProjectUrl) + '">查看原版发布页 ↗</button>' : '') + originalLink;
     }
     state.resourceTotalHits = Number(r.totalHits || 0);
     state.resourceTotalPages = bedrock ? Math.ceil(state.resourceTotalHits / RESOURCE_PAGE_SIZE) : Number(r.totalPages || 0);
     state.resourcePage = Number(r.page || targetPage);
     state.resourceHasMore = Boolean(r.hasMore);
     renderResourceCards();
+    if (mcpedl && !resultCount && empty) empty.textContent = params.mcpedl
+      ? '未找到对应的 CurseForge 基岩版资源。可在 MCPEDL 下载文件，再选择「导入本地资源」。'
+      : '请粘贴 MCPEDL 项目详情页链接，例如 https://mcpedl.com/example-addon/。';
     // Animate the first result only (cached or live), never the loading state
     // or the subsequent background refresh. Fetching and clicks stay live.
-    if (revealCategory && resultCount) {
-      revealCategory = false;
+    if (revealResults && resultCount) {
+      revealResults = false;
       revealContent(grid);
     }
     if (!fromCache && !isServer) translateResourceHits(state.resourceHits, seq);
@@ -16326,13 +16763,14 @@ async function loadResourceHits(page = 1, revealCategory = false) {
     if (bedrock) hint.textContent = '基岩版 · CurseForge';
     else if (isServer) hint.textContent = `服务器 · ${state.resourcePlatform === 'bedrock' ? '基岩版' : 'Java 版'} · ${state.resourceHits[0]?.sourceLabel || '多源目录'}`;
     else {
-      const parts = [resourceTypeLabel(type), $('#resourceVersion')?.value || '不限版本'];
-      if (type === 'mod' || type === 'modpack' || type === 'all') parts.push($('#resourceLoader')?.value || '不限加载器');
-      if (type === 'mod' && $('#resourceModCategory')?.value) parts.push($('#resourceModCategory').selectedOptions[0]?.textContent || '');
+      const parts = [resourceTypeLabel(type), resourceFilterText($('#resourceVersion')) || '不限版本'];
+      if (type === 'mod' || type === 'modpack' || type === 'all') parts.push(resourceFilterText($('#resourceLoader')) || '不限加载器');
+      if (type === 'mod' && $('#resourceModCategory')?.value) parts.push(resourceFilterText($('#resourceModCategory')) || '');
       hint.textContent = parts.join(' · ');
     }
   };
   try {
+    if (mcpedl && !params.mcpedl) { applyResponse({ hits: [] }); return; }
     if (cached) applyResponse(cached, true);
     const url = bedrock
       ? '/api/bedrock/resources/search?' + new URLSearchParams(params).toString().replace(/\+/g, '%20')
@@ -16355,6 +16793,9 @@ async function loadResourceHits(page = 1, revealCategory = false) {
     if (isServer) requestResourceServerVersions();
     const response = await pending;
     if (seq !== state.resourceRequestSeq) return;
+    if (mcpedl) response.searchHint = response.hits?.length
+      ? '按 MCPEDL 链接跨分类、跨版本匹配。标识相同不代表已同步，请核对作者和资源名称。'
+      : 'MCPEDL 链接未匹配到可用项目。';
     if (!isServer && params.q) writeResourceSearchMemory(url, response);
     if (defaultBrowse) writeResourceBrowseCache(type, response);
     applyResponse(response);
@@ -16375,8 +16816,8 @@ async function loadResourceHits(page = 1, revealCategory = false) {
     if (grid) grid.innerHTML = '';
     $('#resourceCount').textContent = '读取失败';
     if (bedrock) {
-      empty.insertAdjacentHTML('beforeend', '<br><button type="button" class="btn secondary" id="bedrockSearchRetry">重试</button>');
-      $('#bedrockSearchRetry').onclick = () => loadResourceHits(targetPage);
+      empty.insertAdjacentHTML('beforeend', '<br><button type="button" class="btn secondary" id="bedrockSearchRetry">重试</button>' + originalLink);
+      $('#bedrockSearchRetry').onclick = () => loadResourceHits(targetPage, true);
     }
     showToast('资源搜索失败：' + e.message);
   } finally {
@@ -16469,8 +16910,8 @@ function resourceDependencyEnvironments(modal, version) {
     }
   }
   pairs.sort((a, b) => {
-    const currentLoader = modal.pickerLoader || $('#resourceLoader')?.value || resourceCurrentInstance()?.loader || '';
-    const currentGame = modal.pickerGameVersion || $('#resourceVersion')?.value || resourceCurrentInstance()?.mc || '';
+    const currentLoader = modal.pickerLoader || resourceSingleFilter($('#resourceLoader')) || resourceCurrentInstance()?.loader || '';
+    const currentGame = modal.pickerGameVersion || resourceSingleFilter($('#resourceVersion')) || resourceCurrentInstance()?.mc || '';
     const aPreferred = (a.mc === currentGame ? 2 : 0) + (a.loader.toLowerCase() === currentLoader.toLowerCase() ? 1 : 0);
     const bPreferred = (b.mc === currentGame ? 2 : 0) + (b.loader.toLowerCase() === currentLoader.toLowerCase() ? 1 : 0);
     return bPreferred - aPreferred || b.mc.localeCompare(a.mc, undefined, { numeric: true })
@@ -16867,7 +17308,7 @@ function renderResourceModalVersions(animate, selectedRow = null) {
   if (modal.pickerGameVersion == null) {
     const inst = resourceCurrentInstance();
     modal.pickerGameVersion = preferredResourcePickerGameVersion(
-      gameVersions, $('#resourceVersion')?.value, inst);
+      gameVersions, resourceSingleFilter($('#resourceVersion')), inst);
   }
   const snapshotToggle = $('#resourceDetailShowSnapshots');
   if (snapshotToggle) {
@@ -17576,7 +18017,7 @@ async function openResourceDetail(id, projectType, source = 'Modrinth', installe
     const favorite = resourceFavoritesFor(type).find(row => row.providers.some(provider => provider.id === String(id)));
     const project = { ...(hit.id ? hit : favorite), id: String(id), source, projectType: type,
       title: hit.title || favorite?.title || '基岩版资源' };
-    const pickerGameVersion = hit.id ? $('#bedrockResourceVersion').value : '';
+    const pickerGameVersion = hit.id && !hit.mcpedlSlug ? $('#bedrockResourceVersion').value : '';
     const current = state.resourceModalProject = { project, projectType: type, versions: [], pickerGameVersion,
       savePath: String(state.boot?.settings?.lastResourceSavePath || ''),
       gameChoices: new Set(pickerGameVersion ? [pickerGameVersion] : []) };
@@ -17613,11 +18054,11 @@ async function openResourceDetail(id, projectType, source = 'Modrinth', installe
   $('#resourceInstallToInstance').checked = true;
   $('#resourceInstallToFolder').checked = false;
   const instance = resourceCurrentInstance();
-  const explicitMc = installedContext ? installedContext.mc : ($('#resourceVersion')?.value || '');
+  const explicitMc = installedContext ? installedContext.mc : (resourceSingleFilter($('#resourceVersion')) || '');
   const initialMc = explicitMc || instance?.mc || '';
   const initialLoader = (type === 'mod' || type === 'modpack' || type === 'plugin')
-    ? (installedContext ? installedContext.loader : ($('#resourceLoader')?.value || '')) : '';
-  const rememberedTarget = installedContext?.shaderTarget || (type === 'mod' && !installedContext ? readRememberedResourceInstance() : null);
+    ? (installedContext ? installedContext.loader : (resourceSingleFilter($('#resourceLoader')) || '')) : '';
+  const rememberedTarget = installedContext?.shaderTarget || (type === 'mod' && !installedContext ? resourceFilterInstance() || readRememberedResourceInstance() : null);
   const seededGame = rememberedTarget ? String(rememberedTarget.mc || '')
     : chooseGameFirst ? (installedContext ? initialMc : '') : explicitMc;
   const seedProject = {
@@ -17634,8 +18075,8 @@ async function openResourceDetail(id, projectType, source = 'Modrinth', installe
     projectType: type, projectUrl: hit.projectUrl || '', gameVersions: type === 'mod' ? [] : hit.gameVersions || [],
     loaders: [], categories: [],
   };
-  if (modalLinks && type === 'mod' && source === 'CurseForge') {
-    const links = resourceExternalLinksHtml(seedProject.projectUrl, '', false);
+  if (modalLinks && (type !== 'mod' || source === 'CurseForge')) {
+    const links = resourceProjectLinks(seedProject, type, false);
     if (links) { modalLinks.innerHTML = links; modalLinks.hidden = false; }
   }
   // Exact catalog hits already identify the download source. For non-mods
@@ -17751,7 +18192,7 @@ async function openResourceDetail(id, projectType, source = 'Modrinth', installe
       void translateResourceModalCopy(current, p, type);
       const linksEl = $('#resourceModalLinks');
       if (linksEl) {
-        const linkHtml = type === 'mod' ? resourceExternalLinksHtml(p.projectUrl, p.mcmodUrl, false) : '';
+        const linkHtml = resourceProjectLinks(p, type, false);
         linksEl.hidden = !linkHtml;
         linksEl.innerHTML = linkHtml;
       }
@@ -18176,13 +18617,40 @@ function switchResourcePlatform(platform, category = '', animate = false) {
   }
 }
 
+function bindResourceViews(grid) {
+  const key = 'pel.resource.view.v1';
+  const buttons = $$('[data-resource-view]');
+  function apply(view) {
+    grid.classList.toggle('resource-list', view === 'list');
+    for (const button of buttons) {
+      const active = button.dataset.resourceView === view;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('primary', active);
+      button.classList.toggle('secondary', !active);
+    }
+  }
+  let saved;
+  try { saved = localStorage.getItem(key); } catch {}
+  apply(saved === 'list' ? 'list' : 'grid');
+  for (const button of buttons) {
+    button.addEventListener('click', event => {
+      const view = button.dataset.resourceView;
+      const current = grid.classList.contains('resource-list') ? 'list' : 'grid';
+      if (view === current) return;
+      // Change layout in this event; never snapshot or crossfade the full window.
+      button.parentElement.toggleAttribute('data-pointer-switch', event.detail > 0);
+      apply(view);
+      if (grid.childElementCount) revealContent(grid);
+      try { localStorage.setItem(key, view); } catch {}
+    });
+  }
+}
+
 function bindResourceUi() {
-  $('#retryResourceTranslations')?.addEventListener('click', () => {
-    translateResourceHits(state.resourceHits, state.resourceRequestSeq);
-  });
   bindModCart();
   bindModFavorites();
   if (!$('#resourceGrid')) return;
+  bindResourceViews($('#resourceGrid'));
   ['#resourceDetailGameVersion', '#resourceDetailLoader', '#resourceDownloadInstance',
     '#resourceDependencyEnvironment', '#resourceSaveTarget'].forEach((sel) => enhanceSelect($(sel)));
   populateResourceFilters();
@@ -18193,7 +18661,7 @@ function bindResourceUi() {
     clearTimeout(timer);
     // Invalidate older responses as soon as the query changes, not after debounce.
     ++state.resourceRequestSeq;
-    if (!composing) timer = setTimeout(() => loadResourceHits(1), state.resourceType === 'skin' ? 300 : 180);
+    if (!composing) timer = setTimeout(() => loadResourceHits(1, true), state.resourceType === 'skin' ? 300 : 180);
   };
   search?.addEventListener('compositionstart', () => { composing = true; clearTimeout(timer); ++state.resourceRequestSeq; });
   search?.addEventListener('compositionend', () => { composing = false; scheduleSearch(); });
@@ -18201,7 +18669,7 @@ function bindResourceUi() {
     scheduleSearch();
   });
   search?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing && !composing) { clearTimeout(timer); loadResourceHits(1); }
+    if (e.key === 'Enter' && !e.isComposing && !composing) { clearTimeout(timer); loadResourceHits(1, true); }
   });
   $('#resourcePlatformSwitch')?.addEventListener('click', e => {
     const button = e.target.closest('button[data-platform]');
@@ -18215,14 +18683,17 @@ function bindResourceUi() {
     if (!button) return;
     clearTimeout(timer);
     const category = button.dataset.bedrockType;
-    if (category !== state.bedrockResourceType) switchResourcePlatform('bedrock', category, e.detail > 0);
+    const changed = category !== state.bedrockResourceType;
+    const pointerSwitch = changed && e.detail > 0;
+    e.currentTarget.toggleAttribute('data-pointer-switch', pointerSwitch);
+    if (changed) switchResourcePlatform('bedrock', category, pointerSwitch);
     else loadResourceHits(1);
   });
   $('#bedrockResourceImport')?.addEventListener('click', importBedrockResource);
   const applyBedrockFilter = () => {
     clearTimeout(timer);
     updateResourceFilterSummary();
-    loadResourceHits(1);
+    loadResourceHits(1, true);
   };
   $('#bedrockResourceVersion')?.addEventListener('change', applyBedrockFilter);
   $('#bedrockResourceSort')?.addEventListener('change', applyBedrockFilter);
@@ -18237,7 +18708,6 @@ function bindResourceUi() {
     state.resourceType = b.dataset.resourceType;
     updateModFavoritesBadge();
     renderModFavorites();
-    $$('.resource-category').forEach((x) => x.classList.toggle('active', x === b));
     updateResourceFilterAvailability();
     updateResourceFilterSummary();
     loadResourceHits(1, pointerSwitch);
@@ -18247,7 +18717,9 @@ function bindResourceUi() {
     el?.addEventListener('change', () => {
       el.dataset.touched = '1';
       updateResourceFilterSummary();
-      loadResourceHits(1);
+      clearTimeout(timer);
+      if (el.multiple) scheduleSearch();
+      else loadResourceHits(1, true);
     });
   });
   ['#resourceServerType', '#resourceServerLine', '#resourceServerVersion', '#resourceServerWhitelist', '#resourceServerGenuine'].forEach((sel) => {
@@ -18255,13 +18727,13 @@ function bindResourceUi() {
     el?.addEventListener('change', () => {
       el.dataset.touched = '1';
       updateResourceFilterSummary();
-      loadResourceHits(1);
+      loadResourceHits(1, true);
     });
   });
   ['#resourceServerOnline', '#resourceServerModOnly'].forEach((sel) => {
     $(sel)?.addEventListener('change', () => {
       updateResourceFilterSummary();
-      loadResourceHits(1);
+      loadResourceHits(1, true);
     });
   });
   $('#resourceClear')?.addEventListener('click', () => {
@@ -18275,12 +18747,17 @@ function bindResourceUi() {
       applyBedrockFilter();
       return;
     }
+    if (!['skin', 'server'].includes(state.resourceType) && $('#resourceVersion').dataset.instanceKey) {
+      delete $('#resourceVersion').dataset.instanceKey;
+      $('#resourceLoader').value = '';
+      $('#resourceLoader').__csSync?.();
+    }
     if (state.resourceType === 'map') {
       window.PelMaps?.reset();
       [['#resourceVersion', ''], ['#mapCategory', ''], ['#mapSort', 'downloads']].forEach(([sel, value]) => {
         const el = $(sel); if (el) { el.value = value; el.__csSync?.(); }
       });
-      loadResourceHits(1);
+      loadResourceHits(1, true);
       return;
     }
     if (state.resourceType === 'skin') {
@@ -18288,7 +18765,7 @@ function bindResourceUi() {
         const el = $(sel);
         if (el) { el.value = value; el.__csSync?.(); }
       });
-      loadResourceHits(1);
+      loadResourceHits(1, true);
       return;
     }
     // Clearing server filters must not change the Java catalog in the other platform view.
@@ -18309,7 +18786,7 @@ function bindResourceUi() {
     }
     populateResourceFilters();
     updateResourceFilterSummary();
-    loadResourceHits(1);
+    loadResourceHits(1, true);
   });
   $('#resourceJump')?.addEventListener('submit', event => {
     event.preventDefault();
@@ -18324,13 +18801,13 @@ function bindResourceUi() {
       return;
     }
     input.value = '';
-    if (page !== state.resourcePage) loadResourceHits(page);
+    if (page !== state.resourcePage) loadResourceHits(page, true);
   });
   $('#resourcePrev')?.addEventListener('click', () => {
-    if (state.resourcePage > 1) loadResourceHits(state.resourcePage - 1);
+    if (state.resourcePage > 1) loadResourceHits(state.resourcePage - 1, true);
   });
   $('#resourceNext')?.addEventListener('click', () => {
-    if (state.resourcePage < Math.max(1, state.resourceTotalPages)) loadResourceHits(state.resourcePage + 1);
+    if (state.resourcePage < Math.max(1, state.resourceTotalPages)) loadResourceHits(state.resourcePage + 1, true);
   });
   $('#resourceGrid')?.addEventListener('click', (e) => {
     const wikiCard = e.target.closest('[data-wiki-index]');
@@ -18354,7 +18831,12 @@ function bindResourceUi() {
         ? String(item.id) === favorite.dataset.favoriteToggle
         : resourceProviders(item).some(provider => provider.id === favorite.dataset.favoriteToggle
           && provider.source === (favorite.dataset.favoriteSource || 'Modrinth')));
-      if (hit) toggleResourceFavorite(type, hit);
+      if (hit) {
+        const before = favorite.getAttribute('aria-pressed');
+        toggleResourceFavorite(type, hit);
+        if (favorite.getAttribute('aria-pressed') !== before)
+          revealContent(favorite.querySelector('svg'));
+      }
       return;
     }
     const serverCopy = e.target.closest('[data-server-copy-ip]');
@@ -18378,6 +18860,7 @@ function bindResourceUi() {
       if (hit?.projectUrl) void openExternalLink(hit.projectUrl);
       return;
     }
+    if (e.target.closest('[data-mcmod-project]')) return; // 交给全局百科链接处理，避免打开资源详情。
     const external = e.target.closest('[data-open-url]');
     if (external) { e.preventDefault(); e.stopPropagation(); void openExternalLink(external.dataset.openUrl); return; }
     const cart = e.target.closest('[data-cart-add]');
@@ -18550,13 +19033,16 @@ function bindResourceUi() {
   });
   $('#resourceModalClose')?.addEventListener('click', closeResourceDetail);
   $('#resourceModalCancel')?.addEventListener('click', closeResourceDetail);
-  $('#resourceModalFavorite')?.addEventListener('click', () => {
+  $('#resourceModalFavorite')?.addEventListener('click', event => {
+    const before = event.currentTarget.getAttribute('aria-pressed');
     const project = state.resourceModalProject?.project;
     const type = state.resourceModalProject?.projectType || 'mod';
     if (type === 'map' && project) {
       window.PelMaps.toggleFavorite(state.resourceModalProject.mapItem);
       syncResourceFavoriteButton(project);
     } else if (project) toggleResourceFavorite(type, project);
+    if (before !== event.currentTarget.getAttribute('aria-pressed'))
+      revealContent(event.currentTarget.querySelector('svg'));
   });
   $('#resourceInstalledModUpdate')?.addEventListener('click', async () => {
     const context = state.resourceModalProject?.installedContext;
@@ -18696,10 +19182,6 @@ async function cancelTask() {
   }
 }
 
-/**
- * 右下角下载悬浮球：只在有任务时出现。
- * 圆环表示进度，文字显示百分比 / 完成 / 取消 / 失败。
- */
 /** 顶栏「任务」红点只表示当前有运行/排队任务，任务进入终态即自动熄灭。 */
 function taskDot(t) {
   const dot = $('#taskDot');
@@ -18707,6 +19189,7 @@ function taskDot(t) {
   const update = state.launcherUpdate;
   const busy = state.boot?.queue?.length > 0 || t?.state === 'running' || t?.state === 'pending' ||
     (update?.updateTask && ['awaiting', 'downloading', 'verifying', 'applying'].includes(update.state));
+  if (dot.hidden === !busy) return;
   dot.hidden = !busy;
   const tab = dot.closest('.steam-tab');
   if (tab) {
@@ -18730,10 +19213,15 @@ async function refreshRunning(force) {
   try {
     const snapshot = await api('/api/running', null, 5000);
     if (sequence !== runningRequestSequence || !Array.isArray(snapshot?.running)) return;
+    // Process state/PID changes still update the detail pane, not the sidebar badges.
+    const previous = state.running;
     state.running = snapshot.running;
+    const badgesChanged = previous.length !== state.running.length || previous.some((game, index) =>
+      game.version !== state.running[index].version
+      || normalizedGameDir(game.gameDir) !== normalizedGameDir(state.running[index].gameDir));
 
     // Only update the badges; rebuilding the list would interrupt dragging.
-    for (const item of $$('#libraryList .library-item[data-id]')) {
+    if (badgesChanged) for (const item of $$('#libraryList .library-item[data-id]')) {
       const running = Boolean(runningGameFor(item.dataset.id, item.dataset.gameDir));
       item.classList.toggle('running', running);
       item.classList.toggle('unplayed', !running);
@@ -19162,7 +19650,7 @@ const syncGlassBackdrop = (() => {
     if (leaving && opacity > 0 && animate) {
       settings.inert = true;
       const fade = controlsFade = settings.animate([{opacity}, {opacity:0}], {
-        duration:180, easing:'ease-out', fill:'forwards'
+        duration:140, easing:'ease-out', fill:'forwards'
       });
       fade.finished.then(() => {
         if (controlsFade !== fade) return;
@@ -19174,7 +19662,7 @@ const syncGlassBackdrop = (() => {
     }
     updateControls(desktop, message);
     if (settings && message && opacity < 1 && animate) {
-      controlsFade = settings.animate([{opacity}, {opacity:1}], {duration:220, easing:'ease-out'});
+      controlsFade = settings.animate([{opacity}, {opacity:1}], {duration:140, easing:'ease-out'});
     }
   }
 
@@ -19319,7 +19807,7 @@ document.addEventListener('mousedown', event => {
 // 邀请码输入框使用启动器自己的粘贴菜单，其余区域仍禁用浏览器菜单。
 let invitePasteMenu = null;
 function closeInvitePasteMenu() {
-  invitePasteMenu?.remove();
+  if (invitePasteMenu) dismissTransientMenu(invitePasteMenu);
   invitePasteMenu = null;
 }
 document.addEventListener('contextmenu', (event) => {
@@ -19327,6 +19815,7 @@ document.addEventListener('contextmenu', (event) => {
   const field = event.target.closest?.('#onlineInviteInput');
   if (field && !field.readOnly && !field.disabled) {
     event.preventDefault();
+    dismissTransientMenu(null);
     field.focus();
     const start = field.selectionStart, end = field.selectionEnd;
     const menu = document.createElement('div');
@@ -19389,7 +19878,7 @@ function playEntrance() {
   }
   root.classList.add('entrance');
   // 动画播完就摘掉，之后切页走 .view 的短过渡
-  setTimeout(() => root.classList.remove('entrance'), 900);
+  setTimeout(() => root.classList.remove('entrance'), 265);
 }
 
 const startupLock = $('#startupLock');
@@ -19469,15 +19958,15 @@ async function prepareStartupPrivacy(privacyStatus, showFirstRun) {
   if (privacyStatus.consent === null && legacyChoice === true) {
     try {
       // Never replay a stale opt-in over a newer choice whose record was lost.
-      if (localStorage.getItem(PRIVACY_REVIEW_KEY) == null) await persistPrivacyChoice(true);
+      if (localStorage.getItem(PRIVACY_REVIEW_KEY) == null) await persistPrivacyChoice(true, 8000);
     } catch { /* 本次保持关闭。 */ }
   }
   return false;
 }
 
-async function persistPrivacyChoice(consent) {
+async function persistPrivacyChoice(consent, timeoutMs = 0) {
   if (typeof consent !== 'boolean') throw new Error('未能确认保存结果');
-  const result = await api('/api/privacy/consent', { consent: Boolean(consent) });
+  const result = await api('/api/privacy/consent', { consent: Boolean(consent) }, timeoutMs);
   if (result?.consent !== consent) throw new Error('未能确认保存结果');
   state.telemetryConsent = result.consent;
   try { localStorage.setItem(PRIVACY_REVIEW_KEY, '1'); } catch { /* 后端仍保留用户的选择。 */ }
@@ -19547,17 +20036,11 @@ async function finishFirstRunWithAnimation(createShortcut) {
   try {
     transition.hidden = false;
     transition.classList.toggle('is-motionless', reduce);
-    if (!reduce) {
-      transition.querySelector('.first-run-finish-card').animate(
-        [{ opacity: 0.45 }, { opacity: 1 }],
-        { duration: 260, easing: 'ease-out' });
-    }
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    await new Promise(resolve => setTimeout(resolve, reduce ? 800 : 1350));
+    // Prepare home immediately behind the overlay; one exit fade, no timed hold.
     finishFirstRun();
     if (!reduce) {
       await transition.animate([{ opacity: 1 }, { opacity: 0 }],
-        { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+        { duration: 140, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
     }
   } finally {
     transition.hidden = true;
@@ -20065,6 +20548,7 @@ async function initializeLauncher() {
   showStartupScanning();
   const attempt = ++state.initializationAttempt;
   const bootStart = performance.now();
+  let stage = '读取启动数据';
   const pending = (async () => {
     try {
       // 与 Java 实例扫描并行核对本机注册，不阻塞启动，也不提前加载在线目录。
@@ -20072,16 +20556,18 @@ async function initializeLauncher() {
       // 此请求会在后端真实完成本地版本/实例扫描及首屏初始化数据读取后才返回；
       // 前端只显示不确定进度，不用计时器假造扫描百分比或完成状态。
       const [boot, privacyStatus] = await Promise.all([
-        api('/api/bootstrap'),
-        api('/api/privacy/consent').catch(() => null),
+        api('/api/bootstrap', undefined, 60000),
+        api('/api/privacy/consent', undefined, 8000).catch(() => null),
       ]);
       if (attempt !== state.initializationAttempt || state.initializationComplete) return state.initializationComplete;
+      stage = '检查引导和隐私设置';
       const showFirstRun = boot.onboardingCompleted !== true && shouldShowFirstRun();
       if (!showFirstRun) await syncFirstRunCompletion(boot.onboardingCompleted === true);
       reviewingLegacyPrivacy = await prepareStartupPrivacy(privacyStatus, showFirstRun);
       if (state.telemetryConsent === true)
         FIRST_RUN_PRIVACY_ITEMS.forEach(item => firstRunPrivacyChecked.add(item.id));
 
+      stage = '应用启动数据';
       applyBootstrapSnapshot(boot);
       state.running = state.boot.running ?? [];
       if (state.boot.recoveryNotice) setTimeout(() => showToast(state.boot.recoveryNotice), 600);
@@ -20096,6 +20582,7 @@ async function initializeLauncher() {
         bindPrivacyConsentUi();
       }
 
+      stage = '绘制首页';
       renderProfile();
       renderStorageEntry();
       renderSettings();
@@ -20109,7 +20596,7 @@ async function initializeLauncher() {
       setView('library', true, true);
       renderLibrary(); // also renders the dashboard, once the view is visible
 
-      state.initializationComplete = true;
+      stage = '解除启动遮罩';
       if (showFirstRun) openFirstRun();
       else if (reviewingLegacyPrivacy) openLegacyPrivacyReview();
       else {
@@ -20119,6 +20606,7 @@ async function initializeLauncher() {
       startupLock.hidden = true;
       startupLock.classList.remove('is-error');
       playEntrance();
+      state.initializationComplete = true;
       window.__pelBootReady = true;
       window.dispatchEvent(new Event('pel-boot-ready'));
 
@@ -20128,7 +20616,7 @@ async function initializeLauncher() {
       if (!showFirstRun && state.boot?.settings?.autoDetectLauncherDirs !== false)
         setTimeout(() => { void detectLauncherGameDirs(); }, 900);
       const installedCount = Array.isArray(state.boot.installed) ? state.boot.installed.length : 0;
-      reportError(`[boot] 首屏 ${Math.round(performance.now() - bootStart)}ms installed=${installedCount} java=${state.boot.java?.major}`);
+      reportError(`[boot] 首屏 ${Math.round(performance.now() - bootStart)}ms attempt=${attempt} installed=${installedCount} java=${state.boot.java?.major}`);
 
       const hash = (location.hash || '').replace('#', '');
       if (['library', 'store', 'resource', 'online', 'account', 'settings', 'tasks', 'java', 'deepseek'].includes(hash)) setView(hash);
@@ -20142,7 +20630,7 @@ async function initializeLauncher() {
       return true;
     } catch (error) {
       if (attempt === state.initializationAttempt && !state.initializationComplete) {
-        reportError('[boot] 游戏文件扫描/初始化失败：' + (error?.message || error));
+        reportError(`[boot] 初始化失败 stage=${stage} attempt=${attempt} elapsedMs=${Math.round(performance.now() - bootStart)}：${error?.message || error}`);
         showStartupFailure(error);
         // 展示失败状态，不解除锁定；重试按钮会重新请求后端。
         playEntrance();
@@ -20159,6 +20647,67 @@ async function initializeLauncher() {
   }
 }
 
+// These renderers replace their immediate children after asynchronous work.
+// Observe only stable containers, never the document, the task log, or images.
+// A batch gets one short reveal, not one animation per inserted row.
+function bindResultMotion() {
+  const lists = $$('#homeLibraryGrid,#homePlaylistTracks,#taskHistoryList,#javaScanList,#javaInventoryList,' +
+    '#pelSpaceList,#storageList,#storageLauncherImportRows,#contentMoveList,#onlinePlayersList,' +
+    '#skinLibrary,#skinCapes,#skinFavoritesList,#modFavoritesList,#modCartItems,#resourceDependencyList');
+  // Include the first row's role: "scanning…" -> a single result keeps
+  // the same child count. Avoid reading geometry or serializing large lists.
+  function signature(list) {
+    const first = list.firstElementChild;
+    if (!first) return '';
+    const key = list.id === 'homePlaylistTracks' ? $('#homePlaylistName')?.textContent
+      : list.id === 'taskHistoryList' ? first.querySelector('.task-history-main b')?.textContent
+      : first.dataset.favoriteKey || first.dataset.homeGameId || '';
+    return [list.childElementCount, first.classList[0], key].join('|');
+  }
+  const previous = new WeakMap();
+  const observer = new MutationObserver(records => {
+    for (const list of new Set(records.map(record => record.target))) {
+      const next = signature(list);
+      if (previous.get(list) === next) continue;
+      previous.set(list, next);
+      if (!next || list.closest('[hidden],[inert],.is-closing')) continue;
+      if (list.id === 'modFavoritesList' && document.activeElement?.id === 'modFavoritesSearch') continue;
+      if (list.firstElementChild.matches('.java-scan-empty,.panelnote,.task-history-empty,.resource-dependency-empty,.skin-cape-empty,.storage-empty,.pel-space-empty,.home-empty')) continue;
+      revealContent(list);
+    }
+  });
+  for (const list of lists) {
+    previous.set(list, signature(list));
+    observer.observe(list, { childList:true });
+  }
+}
+bindResultMotion();
+
+// Ask WebView2 to release expendable caches while the dashboard is idle.
+// Never suspend the page: downloads, task polling and playback stay active.
+if (native) window.addEventListener('pel-boot-ready', () => {
+  let idle = false;
+  let timer;
+  function changeTarget(next) {
+    if (idle === next) return;
+    idle = next;
+    void native('/win/memory-target', { idle }, null, 4000).catch(() => {});
+  }
+  function reset() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    changeTarget(false);
+    timer = setTimeout(() => {
+      if (!document.hidden && state.view === 'library' && !state.selected && state.task?.state !== 'running'
+          && !$('#appRoot').inert && !document.querySelector('dialog[open],.modalback.open'))
+        changeTarget(true);
+    }, 8000);
+  }
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'focus'])
+    window.addEventListener(type, reset, { passive:true, capture:true });
+  document.addEventListener('visibilitychange', reset);
+  reset();
+}, { once:true });
 startupRetry.addEventListener('click', () => { void initializeLauncher(); });
 void initializeLauncher();
 /* ===== 内存模块 ===== */
@@ -20323,7 +20872,7 @@ async function cleanMemoryNow(systemWide = false) {
   button.textContent = '清理中…';
   update('正在进行' + action + '。如出现 Windows 管理员授权窗口，请选择是否允许。');
   try {
-    // 两个手动按钮都执行四步清理，只有深度清理使用全系统工作集。
+    // 只有用户确认的深度清理才会裁剪全系统工作集。
     const result = await api('/api/memory/cleanup', { manual: true, deep: true, systemWide });
     const change = availableMemoryChange(result);
     const measured = change ? change + '（' + gb(result.before.availablePhysicalMb) + ' → ' + gb(result.after.availablePhysicalMb) + '）' : '';
@@ -20374,7 +20923,7 @@ function initMemoryModule() {
   manual.addEventListener('click', () => cleanMemoryNow());
   advanced.addEventListener('click', () => {
     if (!native || advanced.disabled) return;
-    showConfirm('深度清理', '将清理全系统内存，包括后台进程、启动器和正在运行的游戏，可能出现短时卡顿。',
+    showConfirm('深度清理', '将裁剪全系统工作集和系统文件缓存，只回收低优先级待机缓存，再刷新磁盘卷和注册表缓存、合并重复内存页。期间可能短暂卡顿。',
       '开始清理', () => cleanMemoryNow(true), '取消');
   });
   if (!native) {
@@ -20966,12 +21515,12 @@ function wizOptifinePanel() {
     const optionHtml = builds.map((b) => {
       const active = b.version === selected ? ' selected' : '';
       return '<button type="button" class="wiz-select-option' + active + '" role="option" aria-selected="' +
-        (b.version === selected ? 'true' : 'false') + '" data-optifine-version="' + esc(b.version) + '">' +
+        (b.version === selected ? 'true' : 'false') + '" data-optifine-version="' + esc(b.version) + '" data-label="' + esc(buildLabel(b)) + '">' +
         '<span>' + esc(buildLabel(b) + (b.forge ? ' · ' + b.forge : '')) + '</span></button>';
     }).join('');
     detail = '<div class="wiz-addon-pick"><span>OptiFine 版本</span>' +
       '<div class="wiz-select" id="wizOptifineSelect">' +
-      '<button type="button" class="wiz-select-trigger" id="wizOptifineTrigger" aria-haspopup="listbox" aria-expanded="' +
+      '<button type="button" class="wiz-select-trigger" id="wizOptifineTrigger" aria-controls="wizOptifineMenu" aria-haspopup="listbox" aria-expanded="' +
       (W.optifinePickOpen ? 'true' : 'false') + '">' +
       '<span>' + esc(selectedBuild ? buildLabel(selectedBuild) : '请选择 OptiFine 版本') + '</span><i>⌄</i></button>' +
       '<div class="wiz-select-menu" id="wizOptifineMenu" role="listbox"' + (W.optifinePickOpen ? '' : ' hidden') + '>' +
@@ -21178,6 +21727,37 @@ function wizStepConfig() {
     '</div>';
 }
 
+// Keep the listbox mounted. Rebuilding the entire wizard here loses focus
+// and prevents an interrupted open/close from reversing in place.
+function setWizardPicker(name, open, selected = null) {
+  const directory = name === 'GameDir';
+  W[directory ? 'gameDirPickOpen' : 'optifinePickOpen'] = open;
+  const trigger = $('#wiz' + name + 'Trigger');
+  const menu = $('#wiz' + name + 'Menu');
+  if (!trigger || !menu) return;
+  if (!open && menu.contains(document.activeElement)) trigger.focus({ preventScroll:true });
+  trigger.setAttribute('aria-expanded', String(open));
+  menu.inert = !open;
+  menu.hidden = !open;
+  if (!selected) return;
+  for (const option of $$('.wiz-select-option', menu)) {
+    option.classList.toggle('selected', option === selected);
+    option.setAttribute('aria-selected', String(option === selected));
+  }
+  if (directory) {
+    $('b', trigger).textContent = storageLabel(W.gameDir);
+    $('small', trigger).textContent = W.gameDir;
+    const error = $('#wizNameError');
+    error.textContent = wizardNameError();
+    error.hidden = !error.textContent;
+  } else {
+    $('span', trigger).textContent = selected.dataset.label;
+    updateWizardSuggestedName();
+  }
+  $('#wizNext').disabled = wizardSubmitting || !wizCanNext();
+  revealContent($('span', trigger));
+}
+
 function renderWizard(options = {}) {
   updateWizardSuggestedName();
   const body = $('#wizBody');
@@ -21298,15 +21878,13 @@ function renderWizard(options = {}) {
   const gameDirTrigger = $('#wizGameDirTrigger');
   if (gameDirTrigger) gameDirTrigger.addEventListener('click', event => {
     event.stopPropagation();
-    W.gameDirPickOpen = !W.gameDirPickOpen;
-    renderWizard();
+    setWizardPicker('GameDir', !W.gameDirPickOpen);
   });
   $('#wizBody').querySelectorAll('[data-game-dir-option]').forEach(option => option.addEventListener('click', event => {
     event.stopPropagation();
     W.gameDir = option.dataset.gameDirOption;
-    W.gameDirPickOpen = false;
     rememberGameInstallDir(W.gameDir);
-    renderWizard();
+    setWizardPicker('GameDir', false, option);
   }));
   $('#wizBody').querySelectorAll('[data-mod-del]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -21379,16 +21957,14 @@ function renderWizard(options = {}) {
   if (optifineTrigger) {
     optifineTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
-      W.optifinePickOpen = !W.optifinePickOpen;
-      renderWizard();
+      setWizardPicker('Optifine', !W.optifinePickOpen);
     });
   }
   $$('.wiz-select-option[data-optifine-version]').forEach((b) => {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       W.optifineVersion = b.dataset.optifineVersion;
-      W.optifinePickOpen = false;
-      renderWizard();
+      setWizardPicker('Optifine', false, b);
     });
   });
   const search = $('#wizSearch');
@@ -21545,24 +22121,20 @@ $('#wizNext').addEventListener('click', event => {
 });
 $('#wiz').addEventListener('click', (e) => {
   if (W.gameDirPickOpen && !e.target.closest('#wizGameDirSelect')) {
-    W.gameDirPickOpen = false;
-    renderWizard();
+    setWizardPicker('GameDir', false);
   }
   if (W.optifinePickOpen && !e.target.closest('#wizOptifineSelect')) {
-    W.optifinePickOpen = false;
-    renderWizard();
+    setWizardPicker('Optifine', false);
   }
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || $('#wiz').hidden) return;
   if (W.gameDirPickOpen) {
-    W.gameDirPickOpen = false;
-    renderWizard();
+    setWizardPicker('GameDir', false);
     return;
   }
   if (W.optifinePickOpen) {
-    W.optifinePickOpen = false;
-    renderWizard();
+    setWizardPicker('Optifine', false);
     return;
   }
   closeWizard();

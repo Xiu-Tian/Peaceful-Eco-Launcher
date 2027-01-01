@@ -11,7 +11,7 @@ namespace Geode.Core
 {
     internal static class JavaAutoDownload
     {
-        private const long ArchiveLimit = 512L * 1024 * 1024;
+        internal const long ArchiveLimit = 512L * 1024 * 1024;
         internal sealed class Package
         {
             public string Vendor, Url, Hash, Name;
@@ -100,7 +100,7 @@ namespace Geode.Core
             catch { U.TryDelete(path); throw; }
         }
 
-        private static void VerifyArchive(string path, string expectedHash, CancellationToken ct)
+        internal static void VerifyArchive(string path, string expectedHash, CancellationToken ct)
         {
             using var stream = File.OpenRead(path);
             using var sha = SHA256.Create();

@@ -11,6 +11,13 @@ const library = document.getElementById('viewLibrary');
 const home = document.getElementById('homeOverview');
 installTabLens(document.getElementById('detailTabs'), simple);
 installTabLens(document.querySelector('.steam-topnav'), simple);
+for (const bar of document.querySelectorAll('[data-segment-lens]')) {
+  const radio = bar.dataset.segmentLens === 'radio';
+  installTabLens(bar, simple, {
+    item: radio ? 'label' : 'button',
+    active: radio ? ':has(> input:checked)' : ':is(.active,[aria-selected="true"],[aria-pressed="true"])',
+  });
+}
 for (const bar of document.querySelectorAll('.store-platform-switch')) {
   installTabLens(bar, simple, {
     item: '.store-platform-option', active: '[aria-pressed="true"]', thumb: '.store-platform-thumb',

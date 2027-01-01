@@ -34,6 +34,7 @@ namespace Pel
             internal int Connections;
             internal readonly LandlordRoom Tables = new LandlordRoom();
             internal volatile Peer HostLink;
+            internal readonly RoomEnvironment EnvironmentState = new RoomEnvironment();
             internal int Forward;
 
             internal RoomControl(Dictionary<string, object> session, string path)
@@ -62,7 +63,7 @@ namespace Pel
             private readonly HMACSHA256 mac;
             private int sequence;
 
-            internal Peer(TcpClient socket, RoomControl room, string guest = null, Peer tableLink = null)
+            internal Peer(TcpClient socket, RoomControl room, string guest = null, Peer tableLink = null, bool environment = false)
             {
                 client = socket;
                 client.NoDelay = true;
@@ -75,9 +76,9 @@ namespace Pel
                     if (guest == null)
                     {
                         Read(challenge, 0, 17);
-                        // Zero is not a valid guest. A separate table connection
-                        // uses the existing forward, never the heartbeat stream.
-                        if (challenge[0] == 0)
+                        // Reserved tags: 0 = card table, 255 = environment. Both
+                        // use the same forward but never the heartbeat stream.
+                        if (challenge[0] == 0 || challenge[0] == 255)
                         {
                             if (!room.Guests.TryGetValue("10.144.144." + challenge[1], out tableLink))
                                 throw new InvalidDataException();
@@ -89,12 +90,13 @@ namespace Pel
                     {
                         random.GetBytes(challenge);
                         challenge[0] = IPAddress.Parse(guest).GetAddressBytes()[3];
-                        if (tableLink != null) { challenge[1] = challenge[0]; challenge[0] = 0; }
+                        if (tableLink != null) { challenge[1] = challenge[0]; challenge[0] = environment ? (byte)255 : (byte)0; }
                         stream.Write(challenge, 0, 17);
                         Read(challenge, 17, 16);
                     }
                 }
                 TableLink = tableLink;
+                EnvironmentLink = challenge[0] == 255;
                 if (tableLink == null && (challenge[0] < 2 || challenge[0] > 254)) throw new InvalidDataException();
                 Ip = tableLink?.Ip ?? "10.144.144." + challenge[0];
                 using (var derive = new HMACSHA256(tableLink?.tableKey ?? room.Key))
@@ -217,6 +219,7 @@ namespace Pel
                 using (socket)
                 using (var peer = new Peer(socket, room))
                 {
+                    if (peer.EnvironmentLink) { ServeEnvironment(room, peer); return; }
                     if (peer.TableLink != null) { ServeTable(room, peer); return; }
                     peer.Send(Signal.Ping);
                     if (peer.Receive() != Signal.Pong || room.Closed || !room.Guests.TryAdd(peer.Ip, peer)) return;

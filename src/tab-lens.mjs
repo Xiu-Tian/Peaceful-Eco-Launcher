@@ -7,7 +7,7 @@ let settling;
 export function installTabLens(bar, simple, options = {}) {
   if (!bar) return;
   const { item = ':is(.instance-tab,.steam-tab)', active = '.active' } = options;
-  const selector = item + ':enabled:not([hidden])';
+  const selector = item === 'label' ? 'label:has(> input:enabled):not([hidden])' : item + ':enabled:not([hidden])';
   const thumb = options.thumb && bar.querySelector(options.thumb);
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,7 +90,7 @@ export function installTabLens(bar, simple, options = {}) {
     }
 
     function lift() {
-      if (!bar.getClientRects().length || !source.isConnected || !source.matches(':enabled')) return finish(false);
+      if (!bar.getClientRects().length || !source.isConnected || !source.matches(selector)) return finish(false);
       rail = bar.getBoundingClientRect();
       items = [...bar.querySelectorAll(selector)].map(button => {
         const { left, top, width, height } = button.getBoundingClientRect();

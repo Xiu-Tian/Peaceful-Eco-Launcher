@@ -671,7 +671,7 @@ namespace Pel
             var savedJava = await Task.Run(() => Geode.Core.Java.GetStartupDetected(s.JavaPath)).ConfigureAwait(false);
             var selectedJava = savedJava.FirstOrDefault(j => string.Equals(j.Path, Geode.Core.JavaDiscovery.Executable(s.JavaPath), StringComparison.OrdinalIgnoreCase)) ?? savedJava.FirstOrDefault();
             var java = selectedJava == null ? new JavaInfo() : new JavaInfo { Cmd = selectedJava.Path, Version = selectedJava.Version, Major = selectedJava.Major };
-            var installed = await Task.Run(() => StartupVersions.ReadAll(s)).ConfigureAwait(false);
+            var installed = await StartupVersions.ForBootstrap(s).ConfigureAwait(false);
             StartupTrace.Mark("版本列表就绪");
             // The download view gets latest/count from /api/catalog. Don't deserialize
             // the entire cached manifest for two fields the dashboard doesn't use.
@@ -1256,7 +1256,7 @@ namespace Pel
             var mode = systemWide ? SystemMemoryCleanup.Mode.SystemWide
                 : deep ? SystemMemoryCleanup.Mode.Protected : SystemMemoryCleanup.Mode.Standby;
             var cleanup = await SystemMemoryCleanup.RunAsync(true, mode).ConfigureAwait(false);
-            LogMemoryCleanup(systemWide ? "深度清理（全系统）" : deep ? "立即清理（保护模式）" : "手动内存清理", cleanup);
+            LogMemoryCleanup(systemWide ? "深度清理（六项）" : deep ? "立即清理（低优先级待机缓存）" : "手动内存清理", cleanup);
             return cleanup.ToJson();
         }
 
@@ -1657,7 +1657,7 @@ namespace Pel
             string mc = query.ContainsKey("mc") ? query["mc"] : "";
             string loader = query.ContainsKey("loader") ? query["loader"] : "";
             string modCategory = query.ContainsKey("modCategory") ? query["modCategory"] : "";
-            if (!ResourceModCategory.IsKnown(modCategory)) modCategory = "";
+            modCategory = string.Join(",", ResourceModCategory.Values(modCategory).Where(ResourceModCategory.IsKnown));
             int limit = 48;
             int page = 1;
             int.TryParse(query.ContainsKey("limit") ? query["limit"] : "24", out limit);
@@ -4597,6 +4597,9 @@ namespace Pel
                 case "/api/launcher/update/apply": return LauncherUpdater.ApplyAndRestart();
                 case "/api/launcher/update/reveal": return await LauncherUpdater.RevealStagedUpdateAsync().ConfigureAwait(false);
                 case "/api/multiplayer/status": return await Task.Run(() => MultiplayerService.Status()).ConfigureAwait(false);
+                case "/api/multiplayer/environment": return await Task.Run(() => MultiplayerService.EnvironmentRequest(body)).ConfigureAwait(false);
+                case "/api/multiplayer/environment/prepare": return await Task.Run(() => MultiplayerService.PrepareEnvironment(body)).ConfigureAwait(false);
+                case "/api/multiplayer/environment/install": return await Task.Run(() => MultiplayerService.InstallEnvironment(body)).ConfigureAwait(false);
                 case "/api/multiplayer/landlord": return await Task.Run(() => MultiplayerService.Landlord(body)).ConfigureAwait(false);
                 case "/api/multiplayer/landlord-audio": return await Task.Run(() => LandlordAudio.RequestAsync(Json.Str(Json.Pick(body, "action")), progress)).ConfigureAwait(false);
                 case "/api/multiplayer/landlord-music": return await Task.Run(LandlordMusic.Library).ConfigureAwait(false);
@@ -4604,7 +4607,7 @@ namespace Pel
                 case "/api/multiplayer/join": return await Task.Run(() => MultiplayerService.Join(body)).ConfigureAwait(false);
                 case "/api/multiplayer/transfer": return await Task.Run(() => MultiplayerService.Transfer(body)).ConfigureAwait(false);
                 case "/api/multiplayer/stop": return await Task.Run(() => MultiplayerService.Stop(body)).ConfigureAwait(false);
-                case "/api/multiplayer/doctor": return await Task.Run(() => MultiplayerService.Doctor()).ConfigureAwait(false);
+                case "/api/multiplayer/doctor": return await Task.Run(() => MultiplayerService.Doctor(body)).ConfigureAwait(false);
                 case "/api/privacy/consent":
                     if (body != null && body.ContainsKey("consent"))
                     {
@@ -5003,6 +5006,20 @@ namespace Pel
             }
         }
 
+        private static Task<string> _preparation;
+
+        // Unpacking only needs the resolved app directory. Overlap it with
+        // instance recovery, never block the UI thread on a first install.
+        internal static void BeginPreparation()
+        {
+            _preparation = Task.Run(() => EnsureExtracted());
+        }
+
+        internal static Task<string> PreparedDirectory()
+        {
+            return _preparation ?? Task.Run(() => EnsureExtracted());
+        }
+
         public static string EnsureExtracted()
         {
             var dir = Path.Combine(Store.AppDir, "web");
@@ -5255,6 +5272,8 @@ namespace Pel
             }
 
             // 迁移旧版保存的默认安装目录，再初始化 PEL 的默认路径层。
+            bool prepareUi = !toolMode || argv[1] == "--screenshot";
+            if (prepareUi) WebAssets.BeginPreparation();
             Store.DetectOfficialGameDir();
             Store.ApplySavedDefaultGameDir();
             Geode.Core.Paths.InitFromLauncher();
@@ -5289,7 +5308,8 @@ namespace Pel
                 // before launch requests can acquire an operation lease.
                 LoaderManagement.RecoverAll();
                 Instances.MigrateAtStartup(Store.LoadSettings());
-                StartupVersions.WarmAtStartup(Store.LoadSettings());
+                if (prepareUi) StartupVersions.BeginStartupScan(Store.LoadSettings());
+                else StartupVersions.WarmAtStartup(Store.LoadSettings());
             }
             catch (Exception ex) { Geode.Core.Log.Warn("旧实例迁移或版本缓存预热失败：" + ex.Message); }
             if (!toolMode) _ = SmartCleanup.Schedule();
